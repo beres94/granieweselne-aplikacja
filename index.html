@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Granieweselne · Panel</title>
+<title>Panel publikacji</title>
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Granieweselne">
+<meta name="apple-mobile-web-app-title" content="Publikacje">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="ikona-180.png">
@@ -22,7 +22,9 @@ html,body{margin:0;background:var(--tlo);color:var(--tekst);font-family:var(--fo
 button,input,textarea,select{font:inherit;color:inherit}
 header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--linia);padding:calc(env(safe-area-inset-top) + 10px) 16px 0}
 .gora{display:flex;align-items:center;gap:10px}
-.marka{background:var(--akcent);color:#fff;font-size:13px;letter-spacing:.08em;padding:4px 8px;border-radius:2px}
+.marka{background:var(--akcent);color:#fff;font-size:13px;letter-spacing:.08em;padding:4px 8px;border-radius:2px;border:0;cursor:default}
+.marka.przelacznik{cursor:pointer}.marka.przelacznik::after{content:" ⇄";opacity:.8}
+.marka.dj{background:#141414;color:#FFB000}
 .gora h1{font-size:17px;font-weight:500;margin:0;flex:1}
 .ikona{border:0;background:none;padding:8px;cursor:pointer;color:var(--szary);font-size:20px;line-height:1}
 nav{display:flex;gap:4px;overflow-x:auto;margin:10px -16px 0;padding:0 16px;scrollbar-width:none}
@@ -91,8 +93,8 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--akcent-jasny);bo
 <body>
 <header>
   <div class="gora">
-    <span class="marka">granieweselne.pl</span>
-    <h1>Panel</h1>
+    <button class="marka" id="profil" type="button" title="Przełącz profil">granieweselne.pl</button>
+    <h1 id="naglowek">Panel</h1>
     <button class="ikona" id="odswiez" title="Odśwież" aria-label="Odśwież">⟳</button>
     <button class="ikona" id="ustawienia" title="Ustawienia" aria-label="Ustawienia">⚙︎</button>
   </div>
@@ -154,7 +156,14 @@ async function gh(path, {method="GET", body, raw=false}={}){
   if(raw) return r.blob();
   return r.status===204?null:r.json();
 }
-const repo = () => `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
+const PROFILE={zespol:{etykieta:"granieweselne.pl",klasa:""}, dj:{etykieta:"DJ Piotr Beresiński",klasa:"dj"}};
+const profil = () => (cfg && cfg.profil==="dj" && cfg.repoDj) ? "dj" : "zespol";
+const repo = () => `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(profil()==="dj"?cfg.repoDj:cfg.repo)}`;
+let slotyTekst = "";
+function rysujProfil(){
+  const b=$("#profil"), p=PROFILE[profil()];
+  b.textContent=p.etykieta; b.className="marka "+p.klasa+(cfg&&cfg.repoDj?" przelacznik":"");
+}
 async function plikTekst(sciezka){ const j=await gh(`${repo()}/contents/${sciezkaApi(sciezka)}?ref=main`); return {sha:j.sha, tekst:b64dekoduj(j.content)}; }
 async function zapiszPlik(sciezka, tekstLubB64, sha, opis, juzB64=false){
   return gh(`${repo()}/contents/${sciezkaApi(sciezka)}`, {method:"PUT", body:{message:opis, branch:"main", sha:sha||undefined, content: juzB64?tekstLubB64:b64tekst(tekstLubB64)}});
@@ -177,6 +186,9 @@ async function laduj(){
     const zj = pliki.filter(p=>/^zlecenia\/[^/]+\/zlecenie\.json$/.test(p));
     posty = await Promise.all(pj.map(async s=>{ const {sha,tekst}=await plikTekst(s); const folder=s.split("/")[1];
       return {folder, sciezka:s, sha, d:JSON.parse(tekst), pliki:pliki.filter(p=>p.startsWith(`posty/${folder}/`))}; }));
+    slotyTekst="";
+    if(pliki.includes("autopilot/ustawienia.json")){ try{ const u=JSON.parse((await plikTekst("autopilot/ustawienia.json")).tekst);
+      slotyTekst=Object.entries(u.sloty||{}).filter(([,g])=>g.length).map(([d,g])=>`${d} ${g.join(", ")}`).join(" · "); }catch(e){} }
     zlecenia = await Promise.all(zj.map(async s=>{ const {sha,tekst}=await plikTekst(s); return {folder:s.split("/")[1], sciezka:s, sha, d:JSON.parse(tekst)}; }));
     rysuj();
   }catch(e){
@@ -253,7 +265,7 @@ async function otworz(p){
   }
   t.append(el("div",{class:"meta"}, el("span",{class:"znak "+(d.status||""),text:STATUS[d.status]||d.status}), el("span",{text:(TYP[d.typ]||d.typ)+" · "+kiedy(d.data_publikacji)})));
   const edytowalny = !["opublikowany","publikowanie"].includes(d.status);
-  if(d.publikacja==="reczna") t.append(el("div",{class:"info uwaga",text:"Ten post wymaga muzyki z biblioteki Instagrama — wrzucasz go ręcznie z telefonu (pliki i instrukcja w iCloud „Granieweselne - gotowe”). Po wrzuceniu kliknij „Wrzuciłem ręcznie”."}));
+  if(d.publikacja==="reczna") t.append(el("div",{class:"info uwaga",text:"Ten post wymaga muzyki z biblioteki Instagrama — wrzucasz go ręcznie z telefonu (pliki i instrukcja w iCloud, folder „gotowe”). Po wrzuceniu kliknij „Wrzuciłem ręcznie”."}));
   if(d.uwaga_piotra) t.append(el("div",{class:"info",text:"Twoja uwaga: "+d.uwaga_piotra}));
   if(d.bledy&&d.bledy.length&&d.status!=="opublikowany") t.append(el("div",{class:"info uwaga",text:"Ostatni problem: "+d.bledy[d.bledy.length-1]}));
   if(d.wyniki&&Object.keys(d.wyniki).length){
@@ -271,7 +283,7 @@ async function otworz(p){
   const pIg=el("textarea",{disabled:!edytowalny}); pIg.value=(d.opisy||{}).instagram||"";
   const pFb=el("textarea",{disabled:!edytowalny}); pFb.value=(d.opisy||{}).facebook||"";
   t.append(el("label",{text:"Termin publikacji"}), pData, el("label",{text:"Opis na Instagram"}), pIg, el("label",{text:"Opis na Facebook"}), pFb);
-  if(edytowalny) t.append(el("p",{class:"drobne",text:"Sloty: pon 19:30 · śr 19:30 · sob 11:00. Zmiany zapisują się w chmurze i trafiają też do paczki w iCloud."}));
+  if(edytowalny) t.append(el("p",{class:"drobne",text:(slotyTekst?"Sloty: "+slotyTekst+". ":"")+"Zmiany zapisują się w chmurze i trafiają też do paczki w iCloud."}));
 
   const zmiany=()=>{ const n={}; const data=pData.value; if(data&&data!==(d.data_publikacji||"").slice(0,16)) n.data_publikacji=data;
     if(pIg.value!==((d.opisy||{}).instagram||"")||pFb.value!==((d.opisy||{}).facebook||"")) n.opisy={...(d.opisy||{}),instagram:pIg.value.trim(),facebook:pFb.value.trim()}; return n; };
@@ -326,14 +338,14 @@ function rysujZlecenia(t){
   const rodzaj=el("select",{}, ...Object.entries(RODZAJ).map(([k,v])=>el("option",{value:k,text:v})));
   const pomysl=el("textarea",{placeholder:"Np. rolka z pierwszego tańca w dymie, hak: „Tak wygląda Taniec w chmurach”. Albo: karuzela z ostatniego wesela — wybierz 8 najlepszych zdjęć."});
   const termin=el("input",{type:"date"});
-  const wrzutnia=el("input",{type:"text",placeholder:"np. 2026-12-05 Wesele Kozienice (opcjonalnie)"});
+  const wrzutnia=el("input",{type:"text",placeholder:"np. 2026-12-05 Wesele (opcjonalnie)"});
   const pliki=el("input",{type:"file",multiple:true,accept:"image/*,video/*"});
   const pasek=el("div",{class:"pasek",hidden:true}, el("i"));
   const wyslij=el("button",{class:"btn glowny",type:"button",text:"Wyślij zlecenie"});
   wyslij.onclick=async()=>{
     if(!pomysl.value.trim()){ toast("Opisz, co mam przygotować."); return; }
     const fs=[...pliki.files]; const zaduze=fs.find(f=>f.size>90*1024*1024);
-    if(zaduze){ toast(`„${zaduze.name}” ma ponad 90 MB — wrzuć go do iCloud „Granieweselne - wrzutnia” i wpisz nazwę folderu.`,8000); return; }
+    if(zaduze){ toast(`„${zaduze.name}” ma ponad 90 MB — wrzuć go do wrzutni w iCloud i wpisz nazwę folderu.`,8000); return; }
     wyslij.disabled=true; pasek.hidden=false;
     const stamp=teraz().replace("T","_").replace(":","");
     try{
@@ -373,20 +385,21 @@ function rysujZlecenia(t){
 function pokazKonfig(){
   const owner=el("input",{type:"text",autocapitalize:"off",autocomplete:"username",value:cfg?.owner||""});
   const repoI=el("input",{type:"text",autocapitalize:"off",value:cfg?.repo||"granieweselne-dane"});
+  const repoDj=el("input",{type:"text",autocapitalize:"off",value:cfg?.repoDj||"",placeholder:"np. dj-dane (opcjonalnie)"});
   const token=el("input",{type:"password",autocomplete:"off",placeholder:cfg?.token?"(zapisany — zostaw puste, by nie zmieniać)":"github_pat_…"});
   const zapisz=el("button",{class:"btn glowny",type:"button",text:"Połącz"});
   zapisz.onclick=async()=>{
-    const c={owner:owner.value.trim(), repo:repoI.value.trim(), token:token.value.trim()||cfg?.token||""};
+    const c={owner:owner.value.trim(), repo:repoI.value.trim(), repoDj:repoDj.value.trim(), profil:cfg?.profil||"zespol", token:token.value.trim()||cfg?.token||""};
     if(!c.owner||!c.repo||!c.token){ toast("Uzupełnij wszystkie pola."); return; }
     const stary=cfg; cfg=c;
-    try{ await gh(repo()); zapiszCfg(c); toast("Połączono ✓"); zakladka="akceptacja"; laduj(); }
+    try{ c.profil="zespol"; await gh(repo()); if(c.repoDj){ c.profil="dj"; await gh(repo()); } c.profil="zespol"; zapiszCfg(c); rysujProfil(); toast("Połączono ✓"); zakladka="akceptacja"; laduj(); }
     catch(e){ cfg=stary; toast("Nie działa: "+e.message,6000); }
   };
   const t=$("#tresc");
   t.replaceChildren(el("div",{class:"konfig"},
     el("h2",{style:"font-weight:500;font-size:20px",text:"Połączenie z chmurą"}),
     el("p",{class:"drobne",text:"Panel czyta i zapisuje posty w Twoim prywatnym repozytorium GitHub. Klucz zostaje tylko na tym urządzeniu."}),
-    el("label",{text:"Login GitHub"}), owner, el("label",{text:"Repozytorium z postami"}), repoI, el("label",{text:"Klucz dostępu (fine-grained token)"}), token,
+    el("label",{text:"Login GitHub"}), owner, el("label",{text:"Repozytorium zespołu (Granieweselne)"}), repoI, el("label",{text:"Repozytorium DJ-a (gdy będzie podłączone)"}), repoDj, el("label",{text:"Klucz dostępu (fine-grained token)"}), token,
     el("div",{style:"margin-top:16px;display:flex;gap:8px"}, zapisz, cfg?el("button",{class:"btn cichy",type:"button",text:"Anuluj",onclick:()=>laduj()}):null),
     cfg?el("button",{class:"btn cichy",type:"button",style:"margin-top:24px;width:100%",text:"Wyloguj z tego urządzenia",onclick:()=>{ try{localStorage.removeItem(KLUCZ);}catch(e){} cfg=null; pokazKonfig(); }}):null,
     el("p",{class:"drobne",style:"margin-top:18px",text:"Na iPhonie: Udostępnij → „Do ekranu początkowego”, żeby mieć panel jak aplikację."})));
@@ -396,6 +409,8 @@ function pokazKonfig(){
 document.querySelectorAll("#zakladki button").forEach(b=>b.onclick=()=>{ zakladka=b.dataset.z; if(cfg) rysuj(); });
 $("#odswiez").onclick=()=>{ blobCache.clear(); laduj(); };
 $("#ustawienia").onclick=pokazKonfig;
+$("#profil").onclick=()=>{ if(!cfg||!cfg.repoDj) return; zapiszCfg({...cfg, profil: profil()==="dj"?"zespol":"dj"}); blobCache.clear(); posty=[]; zlecenia=[]; rysujProfil(); zakladka="akceptacja"; laduj(); };
+rysujProfil();
 $("#o-zamknij").onclick=()=>$("#okno").close();
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&cfg&&!$("#okno").open) laduj(); });
 laduj();
