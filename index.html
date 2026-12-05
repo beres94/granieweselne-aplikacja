@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Panel publikacji</title>
-<meta name="theme-color" content="#ffffff">
+<title>Publikacje</title>
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0f12" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Publikacje">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,115 +15,161 @@
 <link rel="icon" href="ikona-192.png">
 <style>
 :root{
-  --tlo:#ffffff; --tlo2:#f6f6f7; --linia:#e6e7e9; --tekst:#212529; --szary:#868e96;
-  --akcent:#DF013A; --akcent-jasny:#fde8ee; --ok:#2f9e44; --ok-jasny:#e6f6ea; --uwaga:#e67700; --uwaga-jasny:#fff4e0;
-  --r:6px; --font:"Avenir Next","Avenir","Montserrat","Segoe UI",system-ui,sans-serif;
+  --tlo:#f4f4f6; --karta:#ffffff; --karta2:#f7f7f9; --linia:rgba(20,20,30,.08); --tekst:#16161a; --szary:#7c7f88;
+  --akcent:#DF013A; --akcent-tekst:#ffffff; --akcent-mgla:rgba(223,1,58,.10);
+  --ok:#1f9d55; --ok-mgla:rgba(31,157,85,.12); --info:#2563eb; --info-mgla:rgba(37,99,235,.10); --uwaga:#d97706; --uwaga-mgla:rgba(217,119,6,.13);
+  --cien:0 1px 2px rgba(16,16,24,.05),0 8px 24px rgba(16,16,24,.06);
+  --r:18px; --r-s:12px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",system-ui,sans-serif;
+  --szklo:rgba(255,255,255,.78);
 }
-*{box-sizing:border-box}
+@media (prefers-color-scheme: dark){
+  :root{ --tlo:#0f0f12; --karta:#1a1a1f; --karta2:#232329; --linia:rgba(255,255,255,.08); --tekst:#f2f2f5; --szary:#9a9ca6;
+    --akcent-mgla:rgba(255,64,110,.16); --cien:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35); --szklo:rgba(22,22,27,.78); }
+}
+body[data-profil="dj"]{ --akcent:#FFB000; --akcent-tekst:#141414; --akcent-mgla:rgba(255,176,0,.16); }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--tlo);color:var(--tekst);font-family:var(--font);font-size:16px;-webkit-text-size-adjust:100%}
 button,input,textarea,select{font:inherit;color:inherit}
-header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--linia);padding:calc(env(safe-area-inset-top) + 10px) 16px 0}
-.gora{display:flex;align-items:center;gap:10px}
-.marka{background:var(--akcent);color:#fff;font-size:13px;letter-spacing:.08em;padding:4px 8px;border-radius:2px;border:0;cursor:default}
-.marka.przelacznik{cursor:pointer}.marka.przelacznik::after{content:" ⇄";opacity:.8}
-.marka.dj{background:#141414;color:#FFB000}
-.gora h1{font-size:17px;font-weight:500;margin:0;flex:1}
-.ikona{border:0;background:none;padding:8px;cursor:pointer;color:var(--szary);font-size:20px;line-height:1}
-nav{display:flex;gap:4px;overflow-x:auto;margin:10px -16px 0;padding:0 16px;scrollbar-width:none}
-nav::-webkit-scrollbar{display:none}
-nav button{border:0;background:none;padding:10px 10px 12px;cursor:pointer;color:var(--szary);white-space:nowrap;border-bottom:2px solid transparent;font-size:15px}
-nav button.akt{color:var(--tekst);border-bottom-color:var(--akcent)}
-nav .licz{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:10px;background:var(--tlo2);font-size:12px;line-height:20px;text-align:center}
-nav button.akt .licz{background:var(--akcent);color:#fff}
-main{max-width:860px;margin:0 auto;padding:16px 16px calc(env(safe-area-inset-bottom) + 40px)}
-.siatka{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
-@media(min-width:700px){.siatka{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}}
-.karta{border:1px solid var(--linia);border-radius:var(--r);overflow:hidden;background:#fff;cursor:pointer;display:flex;flex-direction:column;text-align:left;padding:0}
-.karta:hover{border-color:#cfd2d6}
-.miniatura{aspect-ratio:4/5;background:var(--tlo2) center/cover no-repeat;position:relative}
-.miniatura .typ{position:absolute;left:8px;top:8px;background:rgba(255,255,255,.92);font-size:12px;padding:3px 7px;border-radius:2px;letter-spacing:.04em}
-.karta .tresc{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
-.karta h3{font-size:15px;font-weight:500;margin:0;line-height:1.3}
-.meta{font-size:13px;color:var(--szary);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.znak{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--tlo2);color:var(--tekst)}
-.znak.gotowy{background:var(--akcent-jasny);color:var(--akcent)}
-.znak.zaplanowany,.znak.publikowanie{background:#e7f0ff;color:#1c5fd1}
-.znak.opublikowany{background:var(--ok-jasny);color:var(--ok)}
-.znak.blad,.znak.wstrzymany{background:var(--uwaga-jasny);color:var(--uwaga)}
-.znak.odrzucony{background:var(--tlo2);color:var(--szary)}
-.pusto{color:var(--szary);text-align:center;padding:48px 12px;line-height:1.5}
-.sekcja-t{font-size:13px;letter-spacing:.06em;color:var(--szary);text-transform:uppercase;margin:22px 0 10px}
-.sekcja-t:first-child{margin-top:0}
-/* okno posta */
-dialog{border:0;padding:0;width:100%;max-width:720px;max-height:100%;height:100%;margin:0 auto;background:#fff;color:var(--tekst)}
-@media(min-width:760px){dialog{height:auto;max-height:92vh;margin:4vh auto;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.2)}}
-dialog::backdrop{background:rgba(20,20,24,.45)}
-.okno{display:flex;flex-direction:column;height:100%;max-height:inherit}
-.okno-g{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 8px 8px 16px;border-bottom:1px solid var(--linia)}
-.okno-g h2{flex:1;font-size:16px;font-weight:500;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.okno-t{overflow-y:auto;padding:16px;flex:1}
-.okno-d{border-top:1px solid var(--linia);padding:10px 16px calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:8px;flex-wrap:wrap}
-.media{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 14px;padding:0 16px}
-.media img,.media video{height:min(62vh,520px);max-width:85vw;border-radius:4px;scroll-snap-align:center;background:var(--tlo2);flex:none;object-fit:contain}
-.media .ladowanie{height:300px;width:240px;display:grid;place-items:center;color:var(--szary);background:var(--tlo2);border-radius:4px;flex:none}
-label{display:block;font-size:13px;color:var(--szary);margin:14px 0 6px}
-input[type=text],input[type=password],input[type=datetime-local],input[type=date],textarea,select{width:100%;border:1px solid var(--linia);border-radius:var(--r);padding:10px 12px;background:#fff;font-size:16px}
-textarea{min-height:150px;resize:vertical;line-height:1.45}
-input:focus,textarea:focus,select:focus{outline:2px solid var(--akcent-jasny);border-color:var(--akcent)}
-.btn{border:1px solid var(--linia);background:#fff;padding:11px 16px;border-radius:var(--r);cursor:pointer;font-size:15px;flex:1 1 auto;min-height:44px}
-.btn.glowny{background:var(--akcent);border-color:var(--akcent);color:#fff}
-.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
-.btn.cichy{color:var(--szary)}
-.btn:disabled{opacity:.5;cursor:default}
-.info{background:var(--tlo2);border-radius:var(--r);padding:10px 12px;font-size:14px;line-height:1.45;margin:10px 0}
-.info.uwaga{background:var(--uwaga-jasny)}
-.info.dobrze{background:var(--ok-jasny)}
-.info a{color:var(--akcent)}
-.wiersz{display:flex;gap:10px}.wiersz>*{flex:1}
-.statystyki{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
-.statystyki b{font-weight:600}
-#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%) translateY(120px);background:var(--tekst);color:#fff;padding:12px 18px;border-radius:var(--r);font-size:15px;transition:transform .25s;z-index:50;max-width:calc(100% - 32px)}
-#toast.widoczny{transform:translateX(-50%) translateY(0)}
-.zlecenie{border:1px solid var(--linia);border-radius:var(--r);padding:12px;margin-bottom:10px}
-.zlecenie p{margin:6px 0 0;white-space:pre-wrap;font-size:15px;line-height:1.4}
-.konfig{max-width:440px;margin:24px auto}
-.konfig ol{padding-left:20px;line-height:1.55;color:var(--tekst);font-size:15px}
+svg{display:block}
+/* nagłówek */
+header{position:sticky;top:0;z-index:10;background:var(--szklo);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);
+  padding:calc(env(safe-area-inset-top) + 10px) 18px 10px;border-bottom:1px solid var(--linia)}
+.pasek-g{display:flex;align-items:center;gap:10px;max-width:1100px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.logo i{width:34px;height:34px;border-radius:10px;background:var(--akcent);color:var(--akcent-tekst);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px;letter-spacing:-.02em;flex:none}
+.logo b{font-weight:650;font-size:17px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:430px){ header:has(#profile:not([hidden])) .logo b{display:none} }
+.segment{display:flex;background:var(--karta2);border-radius:12px;padding:3px;gap:2px}
+.segment button{border:0;background:none;padding:7px 12px;border-radius:9px;font-size:14px;font-weight:550;color:var(--szary);cursor:pointer;white-space:nowrap}
+.segment button.akt{background:var(--karta);color:var(--tekst);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.ikona{border:0;background:var(--karta2);width:38px;height:38px;border-radius:12px;display:grid;place-items:center;cursor:pointer;color:var(--tekst);flex:none}
+.ikona:active{transform:scale(.95)}
+.ikona.kreci svg{animation:obrot 1s linear infinite}@keyframes obrot{to{transform:rotate(360deg)}}
+/* treść */
+main{max-width:1100px;margin:0 auto;padding:18px 18px calc(env(safe-area-inset-bottom) + 110px)}
+h1.tytul{font-size:30px;font-weight:750;letter-spacing:-.025em;margin:6px 0 4px}
+.podtytul{color:var(--szary);font-size:15px;margin:0 0 18px}
+.sekcja{font-size:13px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--szary);margin:26px 2px 10px}
+.siatka{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:640px){.siatka{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+@media(min-width:960px){.siatka{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.karta{border:0;padding:0;background:var(--karta);border-radius:var(--r);overflow:hidden;box-shadow:var(--cien);cursor:pointer;text-align:left;display:flex;flex-direction:column;transition:transform .15s}
+.karta:active{transform:scale(.98)}
+.mini{aspect-ratio:4/5;background:var(--karta2) center/cover no-repeat;position:relative}
+.mini::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.mini .typ{position:absolute;top:10px;left:10px;z-index:1;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;font-size:11px;font-weight:650;letter-spacing:.06em;padding:4px 8px;border-radius:999px}
+.mini .kiedy{position:absolute;left:12px;bottom:10px;z-index:1;color:#fff;font-size:13px;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.karta .opis{padding:11px 12px 13px;display:flex;flex-direction:column;gap:7px}
+.karta h3{margin:0;font-size:15px;font-weight:600;line-height:1.3;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;background:var(--karta2);color:var(--szary);width:max-content}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.gotowy{background:var(--akcent-mgla);color:var(--akcent)}
+body[data-profil="dj"] .chip.gotowy{color:#b77900}
+.chip.zaplanowany,.chip.publikowanie{background:var(--info-mgla);color:var(--info)}
+.chip.opublikowany{background:var(--ok-mgla);color:var(--ok)}
+.chip.blad,.chip.wstrzymany{background:var(--uwaga-mgla);color:var(--uwaga)}
+.liczby{display:flex;gap:12px;font-size:13px;color:var(--szary)}.liczby b{color:var(--tekst);font-weight:650}
+.pusto{background:var(--karta);border-radius:var(--r);box-shadow:var(--cien);padding:40px 22px;text-align:center;color:var(--szary);line-height:1.5}
+.pusto b{display:block;color:var(--tekst);font-size:17px;margin-bottom:4px}
+.kafle{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px}
+.kafel{background:var(--karta);border-radius:var(--r-s);box-shadow:var(--cien);padding:14px}
+.kafel b{display:block;font-size:24px;font-weight:750;letter-spacing:-.02em}
+.kafel span{font-size:12.5px;color:var(--szary)}
+/* dolna nawigacja */
+nav.dol{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:20;display:flex;gap:2px;padding:6px;
+  background:var(--szklo);backdrop-filter:saturate(1.6) blur(20px);-webkit-backdrop-filter:saturate(1.6) blur(20px);border:1px solid var(--linia);border-radius:24px;box-shadow:0 10px 40px rgba(0,0,0,.15);width:min(520px,calc(100% - 24px))}
+nav.dol button{flex:1;border:0;background:none;border-radius:18px;padding:8px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;color:var(--szary);font-size:11px;font-weight:600;position:relative}
+nav.dol button svg{width:23px;height:23px}
+nav.dol button.akt{color:var(--akcent);background:var(--akcent-mgla)}
+body[data-profil="dj"] nav.dol button.akt{color:#b77900}
+nav.dol .licz{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--akcent);color:var(--akcent-tekst);font-size:11px;line-height:18px;text-align:center}
+nav.dol .licz:empty{display:none}
+/* okno */
+dialog{border:0;padding:0;background:transparent;max-width:none;max-height:none;width:100%;height:100%;margin:0}
+dialog::backdrop{background:rgba(10,10,14,.45);backdrop-filter:blur(3px)}
+.arkusz{position:absolute;left:0;right:0;bottom:0;max-height:94%;background:var(--karta);border-radius:24px 24px 0 0;display:flex;flex-direction:column;animation:wjazd .25s ease-out;color:var(--tekst)}
+@media(min-width:760px){.arkusz{left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(720px,94vw);max-height:90vh;border-radius:24px;animation:none}}
+@keyframes wjazd{from{transform:translateY(40px);opacity:.6}}
+.uchwyt{width:38px;height:5px;border-radius:3px;background:var(--linia);margin:8px auto 0}
+.arkusz-g{display:flex;align-items:center;gap:10px;padding:10px 14px 10px 20px}
+.arkusz-g h2{flex:1;margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+.arkusz-t{overflow-y:auto;padding:4px 20px 18px;flex:1;-webkit-overflow-scrolling:touch}
+.arkusz-d{padding:12px 16px calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--linia)}
+.media{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:4px -20px 14px;padding:0 20px;scrollbar-width:none}
+.media::-webkit-scrollbar{display:none}
+.media img,.media video{height:min(56vh,480px);max-width:82vw;border-radius:16px;scroll-snap-align:center;background:#000;flex:none;object-fit:contain}
+.media .ladowanie{height:min(56vh,480px);aspect-ratio:9/16;border-radius:16px;display:grid;place-items:center;color:var(--szary);background:var(--karta2);flex:none}
+label.pole{display:block;font-size:13px;font-weight:600;color:var(--szary);margin:16px 2px 7px}
+input[type=text],input[type=password],input[type=datetime-local],input[type=date],textarea,select{width:100%;border:1px solid var(--linia);border-radius:var(--r-s);padding:12px 14px;background:var(--karta2);font-size:16px;color:var(--tekst);appearance:none;-webkit-appearance:none}
+textarea{min-height:140px;resize:vertical;line-height:1.45}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--akcent);box-shadow:0 0 0 4px var(--akcent-mgla)}
+.btn{border:0;background:var(--karta2);padding:13px 16px;border-radius:14px;cursor:pointer;font-size:15px;font-weight:600;flex:1 1 auto;min-height:48px;color:var(--tekst)}
+.btn:active{transform:scale(.98)}
+.btn.glowny{background:var(--akcent);color:var(--akcent-tekst)}
+.btn.ok{background:var(--ok);color:#fff}
+.btn.cichy{background:none;color:var(--szary)}
+.btn:disabled{opacity:.45}
+.info{background:var(--karta2);border-radius:var(--r-s);padding:12px 14px;font-size:14px;line-height:1.45;margin:10px 0}
+.info.uwaga{background:var(--uwaga-mgla)}.info.dobrze{background:var(--ok-mgla)}
+.info a{color:var(--akcent);font-weight:600}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--szary);font-size:14px}
 .drobne{font-size:13px;color:var(--szary);line-height:1.45}
-.pasek{height:4px;background:var(--tlo2);border-radius:2px;overflow:hidden;margin-top:10px}.pasek i{display:block;height:100%;background:var(--akcent);width:0;transition:width .2s}
+/* wrzucanie */
+.panel{background:var(--karta);border-radius:var(--r);box-shadow:var(--cien);padding:18px}
+.strefa{border:2px dashed var(--linia);border-radius:var(--r);padding:28px 16px;text-align:center;cursor:pointer;display:block;transition:.15s}
+.strefa:hover,.strefa.nad{border-color:var(--akcent);background:var(--akcent-mgla)}
+.strefa svg{width:38px;height:38px;margin:0 auto 8px;color:var(--akcent)}
+.strefa b{display:block;font-size:16px;margin-bottom:3px}
+.podglady{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin-top:12px}
+.podglady div{aspect-ratio:1;border-radius:12px;background:var(--karta2) center/cover;position:relative;overflow:hidden}
+.podglady div span{position:absolute;inset:auto 0 0 0;font-size:10.5px;padding:3px 5px;background:rgba(0,0,0,.55);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.przelacz{display:flex;align-items:center;gap:12px;margin-top:14px;cursor:pointer;font-size:15px}
+.przelacz input{width:22px;height:22px;accent-color:var(--akcent)}
+.postep{height:6px;background:var(--karta2);border-radius:3px;overflow:hidden;margin-top:14px}.postep i{display:block;height:100%;width:0;background:var(--akcent);transition:width .25s}
+.wpis{background:var(--karta);border-radius:var(--r-s);box-shadow:var(--cien);padding:14px;margin-bottom:10px}
+.wpis p{margin:8px 0 0;white-space:pre-wrap;font-size:15px;line-height:1.4}
+.zakladki2{margin:4px 0 16px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%) translateY(30px);opacity:0;background:var(--tekst);color:var(--tlo);padding:12px 18px;border-radius:14px;font-size:15px;font-weight:550;transition:.25s;z-index:60;max-width:calc(100% - 32px);pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+#toast.widoczny{transform:translateX(-50%) translateY(0);opacity:1}
+.konfig{max-width:460px;margin:10px auto}
 </style>
 </head>
-<body>
+<body data-profil="zespol">
 <header>
-  <div class="gora">
-    <button class="marka" id="profil" type="button" title="Przełącz profil">granieweselne.pl</button>
-    <h1 id="naglowek">Panel</h1>
-    <button class="ikona" id="odswiez" title="Odśwież" aria-label="Odśwież">⟳</button>
-    <button class="ikona" id="ustawienia" title="Ustawienia" aria-label="Ustawienia">⚙︎</button>
+  <div class="pasek-g">
+    <div class="logo"><i id="logo-znak">gw</i><b id="logo-nazwa">Publikacje</b></div>
+    <div class="segment" id="profile" hidden>
+      <button type="button" data-p="zespol">Zespół</button><button type="button" data-p="dj">DJ</button>
+    </div>
+    <button class="ikona" id="odswiez" aria-label="Odśwież"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
+    <button class="ikona" id="ustawienia" aria-label="Ustawienia"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
-  <nav id="zakladki">
-    <button data-z="akceptacja" class="akt">Do akceptacji<span class="licz" id="l-akceptacja">0</span></button>
-    <button data-z="plan">Zaplanowane<span class="licz" id="l-plan">0</span></button>
-    <button data-z="opublikowane">Opublikowane<span class="licz" id="l-opublikowane">0</span></button>
-    <button data-z="zlecenia">Zlecenia<span class="licz" id="l-zlecenia">0</span></button>
-  </nav>
 </header>
-<main id="tresc"><div class="pusto">Ładuję…</div></main>
-
-<dialog id="okno"><div class="okno">
-  <div class="okno-g"><h2 id="o-tytul"></h2><button class="ikona" id="o-zamknij" aria-label="Zamknij">✕</button></div>
-  <div class="okno-t" id="o-tresc"></div>
-  <div class="okno-d" id="o-przyciski"></div>
+<main id="tresc"></main>
+<nav class="dol" id="nawigacja">
+  <button type="button" data-z="akceptacja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Akceptacja<span class="licz" id="l-akceptacja"></span></button>
+  <button type="button" data-z="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Plan<span class="licz" id="l-plan"></span></button>
+  <button type="button" data-z="dodaj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v3a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 18v-3"/></svg>Wrzuć<span class="licz" id="l-dodaj"></span></button>
+  <button type="button" data-z="wyniki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Wyniki<span class="licz" id="l-wyniki"></span></button>
+</nav>
+<dialog id="okno"><div class="arkusz">
+  <div class="uchwyt"></div>
+  <div class="arkusz-g"><h2 id="o-tytul"></h2><button class="ikona" id="o-zamknij" aria-label="Zamknij"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="arkusz-t" id="o-tresc"></div>
+  <div class="arkusz-d" id="o-przyciski"></div>
 </div></dialog>
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 
 <script>
 "use strict";
 const KLUCZ = "gw-panel-v1";
 let cfg = wczytajCfg();
-let posty = [];       // {folder, sciezka, sha, d, pliki:[]}
-let zlecenia = [];    // {folder, sciezka, sha, d}
-let zakladka = "akceptacja";
+let posty = [], zlecenia = [], materialy = [], odebrane = {};
+let zakladka = "akceptacja", podzakladka = "materialy";
+let slotyTekst = "";
 const blobCache = new Map();
+const MAKS_MB = 95;
 
 /* ───────── pomocnicze ───────── */
 function wczytajCfg(){ try{ return JSON.parse(localStorage.getItem(KLUCZ)||"null"); }catch(e){ return null; } }
@@ -145,28 +193,55 @@ const TYP={rolka:"ROLKA",karuzela:"KARUZELA",post:"POST",zdjecie:"ZDJĘCIE"};
 function b64dekoduj(s){ const bin=atob(s.replace(/\n/g,"")); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new TextDecoder().decode(u); }
 function b64tekst(t){ return b64bajty(new TextEncoder().encode(t)); }
 function b64bajty(u){ let s=""; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); }
+function b64pliku(f){ return new Promise((ok,zle)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(",")[1]||""); r.onerror=()=>zle(r.error); r.readAsDataURL(f); }); }
 function sciezkaApi(p){ return p.split("/").map(encodeURIComponent).join("/"); }
+function slug(t){ return (t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ł/g,"l").replace(/Ł/g,"L").replace(/[^\w]+/g,"-").replace(/^-|-$/g,"").toLowerCase().slice(0,40)||"material"; }
+function nazwaPliku(n){ const i=n.lastIndexOf("."); return slug(i>0?n.slice(0,i):n)+(i>0?n.slice(i).toLowerCase():""); }
+function mb(b){ return (b/1048576).toFixed(b<10485760?1:0)+" MB"; }
+
+/* ───────── profile ───────── */
+const PROFILE={zespol:{nazwa:"Granieweselne", znak:"gw"}, dj:{nazwa:"DJ Piotr Beresiński", znak:"DJ"}};
+const profil = () => (cfg && cfg.profil==="dj" && cfg.repoDj) ? "dj" : "zespol";
+const repo = () => `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(profil()==="dj"?cfg.repoDj:cfg.repo)}`;
+function rysujProfil(){
+  const p=profil(); document.body.dataset.profil=p;
+  $("#logo-znak").textContent=PROFILE[p].znak; $("#logo-nazwa").textContent=PROFILE[p].nazwa;
+  const seg=$("#profile"); seg.hidden=!(cfg&&cfg.repoDj);
+  seg.querySelectorAll("button").forEach(b=>b.classList.toggle("akt", b.dataset.p===p));
+}
 
 /* ───────── GitHub ───────── */
 async function gh(path, {method="GET", body, raw=false}={}){
   const r = await fetch("https://api.github.com"+path, {method, cache:"no-store",
     headers:{"Authorization":"Bearer "+cfg.token, "Accept": raw?"application/vnd.github.raw":"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28"},
     body: body?JSON.stringify(body):undefined});
-  if(!r.ok){ let t=""; try{ t=(await r.json()).message||""; }catch(e){} const e=new Error(`GitHub ${r.status}: ${t}`); e.status=r.status; throw e; }
+  if(!r.ok){ let t=""; try{ t=(await r.json()).message||""; }catch(e){} const e=new Error(`GitHub ${r.status}${t?": "+t:""}`); e.status=r.status; throw e; }
   if(raw) return r.blob();
   return r.status===204?null:r.json();
 }
-const PROFILE={zespol:{etykieta:"granieweselne.pl",klasa:""}, dj:{etykieta:"DJ Piotr Beresiński",klasa:"dj"}};
-const profil = () => (cfg && cfg.profil==="dj" && cfg.repoDj) ? "dj" : "zespol";
-const repo = () => `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(profil()==="dj"?cfg.repoDj:cfg.repo)}`;
-let slotyTekst = "";
-function rysujProfil(){
-  const b=$("#profil"), p=PROFILE[profil()];
-  b.textContent=p.etykieta; b.className="marka "+p.klasa+(cfg&&cfg.repoDj?" przelacznik":"");
-}
 async function plikTekst(sciezka){ const j=await gh(`${repo()}/contents/${sciezkaApi(sciezka)}?ref=main`); return {sha:j.sha, tekst:b64dekoduj(j.content)}; }
-async function zapiszPlik(sciezka, tekstLubB64, sha, opis, juzB64=false){
-  return gh(`${repo()}/contents/${sciezkaApi(sciezka)}`, {method:"PUT", body:{message:opis, branch:"main", sha:sha||undefined, content: juzB64?tekstLubB64:b64tekst(tekstLubB64)}});
+async function zapiszPlik(sciezka, tekst, sha, opis){
+  return gh(`${repo()}/contents/${sciezkaApi(sciezka)}`, {method:"PUT", body:{message:opis, branch:"main", sha:sha||undefined, content:b64tekst(tekst)}});
+}
+/* wiele plików (także duże) w jednym commicie: bloby → drzewo → commit → ref */
+async function wyslijCommit(pliki, opis, naPostep){
+  const drzewo=[];
+  for(let i=0;i<pliki.length;i++){
+    const f=pliki[i];
+    const content = f.tekst!=null ? b64tekst(f.tekst) : await b64pliku(f.plik);
+    const b=await gh(`${repo()}/git/blobs`,{method:"POST",body:{content,encoding:"base64"}});
+    drzewo.push({path:f.sciezka, mode:"100644", type:"blob", sha:b.sha});
+    naPostep&&naPostep((i+1)/(pliki.length+1));
+  }
+  for(let proba=0;proba<3;proba++){
+    const ref=await gh(`${repo()}/git/ref/heads/main`); const baza=ref.object.sha;
+    const k=await gh(`${repo()}/git/commits/${baza}`);
+    const t=await gh(`${repo()}/git/trees`,{method:"POST",body:{base_tree:k.tree.sha, tree:drzewo}});
+    const c=await gh(`${repo()}/git/commits`,{method:"POST",body:{message:opis, tree:t.sha, parents:[baza]}});
+    try{ await gh(`${repo()}/git/refs/heads/main`,{method:"PATCH",body:{sha:c.sha}}); naPostep&&naPostep(1); return; }
+    catch(e){ if(e.status!==422) throw e; }   // ktoś zapisał w międzyczasie — ponów na nowej bazie
+  }
+  throw new Error("Repozytorium zmieniało się w trakcie zapisu — spróbuj ponownie.");
 }
 async function plikBlob(sciezka){
   if(blobCache.has(sciezka)) return blobCache.get(sciezka);
@@ -177,29 +252,35 @@ async function plikBlob(sciezka){
 
 /* ───────── ładowanie ───────── */
 async function laduj(){
+  rysujProfil();
   if(!cfg){ pokazKonfig(); return; }
-  $("#tresc").replaceChildren(el("div",{class:"pusto",text:"Ładuję posty…"}));
+  const o=$("#odswiez"); o.classList.add("kreci");
+  if(!posty.length) $("#tresc").replaceChildren(el("div",{class:"pusto"}, el("b",{text:"Ładuję…"})));
   try{
     const drzewo = await gh(`${repo()}/git/trees/main?recursive=1`);
     const pliki = drzewo.tree.filter(t=>t.type==="blob").map(t=>t.path);
     const pj = pliki.filter(p=>/^posty\/[^/]+\/post\.json$/.test(p));
     const zj = pliki.filter(p=>/^zlecenia\/[^/]+\/zlecenie\.json$/.test(p));
-    posty = await Promise.all(pj.map(async s=>{ const {sha,tekst}=await plikTekst(s); const folder=s.split("/")[1];
-      return {folder, sciezka:s, sha, d:JSON.parse(tekst), pliki:pliki.filter(p=>p.startsWith(`posty/${folder}/`))}; }));
+    const mj = pliki.filter(p=>/^materialy\/[^/]+\/info\.json$/.test(p));
+    const [np, nz, nm] = await Promise.all([
+      Promise.all(pj.map(async s=>{ const {sha,tekst}=await plikTekst(s); const folder=s.split("/")[1];
+        return {folder, sciezka:s, sha, d:JSON.parse(tekst), pliki:pliki.filter(p=>p.startsWith(`posty/${folder}/`))}; })),
+      Promise.all(zj.map(async s=>{ const {sha,tekst}=await plikTekst(s); return {folder:s.split("/")[1], sciezka:s, sha, d:JSON.parse(tekst)}; })),
+      Promise.all(mj.map(async s=>{ const {tekst}=await plikTekst(s); return {folder:s.split("/")[1], d:JSON.parse(tekst), oczekuje:true}; })),
+    ]);
+    posty=np; zlecenia=nz; materialy=nm;
+    odebrane={}; if(pliki.includes("materialy/odebrane.json")){ try{ odebrane=JSON.parse((await plikTekst("materialy/odebrane.json")).tekst); }catch(e){} }
     slotyTekst="";
     if(pliki.includes("autopilot/ustawienia.json")){ try{ const u=JSON.parse((await plikTekst("autopilot/ustawienia.json")).tekst);
       slotyTekst=Object.entries(u.sloty||{}).filter(([,g])=>g.length).map(([d,g])=>`${d} ${g.join(", ")}`).join(" · "); }catch(e){} }
-    zlecenia = await Promise.all(zj.map(async s=>{ const {sha,tekst}=await plikTekst(s); return {folder:s.split("/")[1], sciezka:s, sha, d:JSON.parse(tekst)}; }));
     rysuj();
   }catch(e){
-    $("#tresc").replaceChildren(el("div",{class:"pusto"}, "Nie mogę połączyć się z GitHubem.", el("br"), el("span",{class:"drobne",text:e.message}), el("br"), el("br"),
-      el("button",{class:"btn",text:"Ustawienia połączenia",onclick:pokazKonfig})));
-  }
+    $("#tresc").replaceChildren(el("div",{class:"pusto"}, el("b",{text:"Brak połączenia z chmurą"}), e.message, el("div",{style:"margin-top:16px;display:flex"}, el("button",{class:"btn glowny",type:"button",text:"Ustawienia połączenia",onclick:pokazKonfig}))));
+  }finally{ o.classList.remove("kreci"); }
 }
 
 function grupy(){
-  const s=p=>p.d.status;
-  const wgDaty=(a,b)=>(a.d.data_publikacji||"").localeCompare(b.d.data_publikacji||"");
+  const s=p=>p.d.status, wgDaty=(a,b)=>(a.d.data_publikacji||"").localeCompare(b.d.data_publikacji||"");
   return {
     uwaga: posty.filter(p=>["blad","wstrzymany"].includes(s(p))).sort(wgDaty),
     akceptacja: posty.filter(p=>s(p)==="gotowy").sort(wgDaty),
@@ -210,21 +291,30 @@ function grupy(){
 
 function rysuj(){
   const g=grupy();
-  $("#l-akceptacja").textContent=g.akceptacja.length+g.uwaga.length;
-  $("#l-plan").textContent=g.plan.length;
-  $("#l-opublikowane").textContent=g.opublikowane.length;
-  $("#l-zlecenia").textContent=zlecenia.filter(z=>z.d.status!=="zrobione").length;
-  document.querySelectorAll("#zakladki button").forEach(b=>b.classList.toggle("akt", b.dataset.z===zakladka));
+  const n=(x)=>x?String(x):"";
+  $("#l-akceptacja").textContent=n(g.akceptacja.length+g.uwaga.length);
+  $("#l-plan").textContent=n(g.plan.length);
+  $("#l-dodaj").textContent=n(zlecenia.filter(z=>z.d.status!=="zrobione").length);
+  $("#l-wyniki").textContent="";
+  document.querySelectorAll("#nawigacja button").forEach(b=>b.classList.toggle("akt", b.dataset.z===zakladka));
   const t=$("#tresc"); t.replaceChildren();
-  if(zakladka==="zlecenia"){ rysujZlecenia(t); return; }
+  if(zakladka==="dodaj") return rysujDodaj(t);
   if(zakladka==="akceptacja"){
-    if(g.uwaga.length){ t.append(el("div",{class:"sekcja-t",text:"Wymaga uwagi"}), siatka(g.uwaga)); }
-    if(g.akceptacja.length){ if(g.uwaga.length) t.append(el("div",{class:"sekcja-t",text:"Czekają na Ciebie"})); t.append(siatka(g.akceptacja)); }
-    if(!g.uwaga.length&&!g.akceptacja.length) t.append(el("div",{class:"pusto",text:"Nic nie czeka na akceptację. Nowe posty pojawią się tu po przygotowaniu."}));
+    t.append(el("h1",{class:"tytul",text:"Do akceptacji"}), el("p",{class:"podtytul",text: g.akceptacja.length? `${g.akceptacja.length} ${g.akceptacja.length===1?"post czeka":"posty czekają"} na Twoją decyzję` : "Wszystko przejrzane"}));
+    if(g.uwaga.length) t.append(el("div",{class:"sekcja",text:"Wymaga uwagi"}), siatka(g.uwaga));
+    if(g.akceptacja.length){ if(g.uwaga.length) t.append(el("div",{class:"sekcja",text:"Czekają na Ciebie"})); t.append(siatka(g.akceptacja)); }
+    if(!g.uwaga.length&&!g.akceptacja.length) t.append(el("div",{class:"pusto"}, el("b",{text:"Nic nie czeka"}), "Nowe posty pojawią się tutaj, gdy będą gotowe. Możesz też coś zlecić w zakładce „Wrzuć”."));
   } else if(zakladka==="plan"){
-    t.append(g.plan.length?siatka(g.plan):el("div",{class:"pusto",text:"Brak zaplanowanych postów. Zatwierdź coś w zakładce „Do akceptacji”."}));
+    t.append(el("h1",{class:"tytul",text:"Plan publikacji"}), el("p",{class:"podtytul",text: slotyTekst?("Sloty: "+slotyTekst):"Zatwierdzone posty wyjdą same o czasie"}));
+    t.append(g.plan.length?siatka(g.plan):el("div",{class:"pusto"}, el("b",{text:"Pusty plan"}), "Zatwierdź coś w zakładce „Akceptacja”."));
   } else {
-    t.append(g.opublikowane.length?siatka(g.opublikowane):el("div",{class:"pusto",text:"Jeszcze nic nie opublikowano."}));
+    t.append(el("h1",{class:"tytul",text:"Wyniki"}), el("p",{class:"podtytul",text:"Odświeżane raz dziennie"}));
+    const suma=(pl,k)=>g.opublikowane.reduce((a,p)=>a+(((p.d.statystyki||{})[pl]||{})[k]||0),0);
+    t.append(el("div",{class:"kafle"},
+      el("div",{class:"kafel"}, el("b",{text:String(g.opublikowane.length)}), el("span",{text:"opublikowanych"})),
+      el("div",{class:"kafel"}, el("b",{text:String(suma("instagram","polubienia")+suma("facebook","polubienia"))}), el("span",{text:"polubień"})),
+      el("div",{class:"kafel"}, el("b",{text:String(suma("instagram","komentarze")+suma("facebook","komentarze"))}), el("span",{text:"komentarzy"}))));
+    t.append(el("div",{class:"sekcja",text:"Opublikowane"}), g.opublikowane.length?siatka(g.opublikowane):el("div",{class:"pusto"}, el("b",{text:"Jeszcze nic"}), "Tu zobaczysz posty po publikacji."));
   }
 }
 
@@ -235,13 +325,13 @@ function miniatura(p){
 function siatka(lista){
   const s=el("div",{class:"siatka"});
   for(const p of lista){
-    const m=el("div",{class:"miniatura"}, el("span",{class:"typ",text:TYP[p.d.typ]||(p.d.typ||"").toUpperCase()}));
+    const m=el("div",{class:"mini"}, el("span",{class:"typ",text:TYP[p.d.typ]||(p.d.typ||"").toUpperCase()}), el("span",{class:"kiedy",text:kiedy(p.d.data_publikacji)}));
     const sc=miniatura(p); if(sc) plikBlob(sc).then(u=>m.style.backgroundImage=`url("${u}")`).catch(()=>{});
-    const meta=el("div",{class:"meta"}, el("span",{class:"znak "+(p.d.status||""),text:STATUS[p.d.status]||p.d.status}), el("span",{text:kiedy(p.d.data_publikacji)}));
+    const opis=el("div",{class:"opis"}, el("h3",{text:(p.d.tytul||p.folder).replace(/^(Rolka|Karuzela):\s*/,"")}), el("span",{class:"chip "+(p.d.status||""),text:STATUS[p.d.status]||p.d.status}));
     const st=p.d.statystyki;
-    const tresc=el("div",{class:"tresc"}, el("h3",{text:(p.d.tytul||p.folder).replace(/^(Rolka|Karuzela):\s*/,"")}), meta);
-    if(st){ const ig=st.instagram||{}, fb=st.facebook||{}; tresc.append(el("div",{class:"meta",text:`IG ♥ ${ig.polubienia??"–"}  💬 ${ig.komentarze??"–"} · FB ♥ ${fb.polubienia??"–"}  💬 ${fb.komentarze??"–"}`})); }
-    s.append(el("button",{class:"karta",type:"button",onclick:()=>otworz(p)}, m, tresc));
+    if(st){ const pol=((st.instagram||{}).polubienia||0)+((st.facebook||{}).polubienia||0), kom=((st.instagram||{}).komentarze||0)+((st.facebook||{}).komentarze||0);
+      opis.append(el("div",{class:"liczby"}, el("span",{}, "♥ ", el("b",{text:String(pol)})), el("span",{}, "💬 ", el("b",{text:String(kom)})))); }
+    s.append(el("button",{class:"karta",type:"button",onclick:()=>otworz(p)}, m, opis));
   }
   return s;
 }
@@ -249,44 +339,42 @@ function siatka(lista){
 /* ───────── okno posta ───────── */
 async function otworz(p){
   const d=p.d, o=$("#okno"), t=$("#o-tresc"), pr=$("#o-przyciski");
-  $("#o-tytul").textContent=d.tytul||p.folder;
+  $("#o-tytul").textContent=(d.tytul||p.folder).replace(/^(Rolka|Karuzela):\s*/,"");
   t.replaceChildren(); pr.replaceChildren();
-  // media
   const media=el("div",{class:"media"}); t.append(media);
-  const lista=(d.media||[]);
-  for(const m of lista){
+  for(const m of (d.media||[])){
     const slot=el("div",{class:"ladowanie",text:"Ładuję…"}); media.append(slot);
-    plikBlob(`posty/${p.folder}/${m}`).then(async u=>{
+    plikBlob(`posty/${p.folder}/${m}`).then(u=>{
       let x;
       if(/\.(mp4|mov)$/i.test(m)){ x=el("video",{src:u,controls:true,playsinline:true,preload:"metadata"}); if(d.okladka) plikBlob(`posty/${p.folder}/${d.okladka}`).then(po=>x.poster=po).catch(()=>{}); }
       else x=el("img",{src:u,alt:m});
       slot.replaceWith(x);
     }).catch(()=>slot.textContent="Nie udało się wczytać");
   }
-  t.append(el("div",{class:"meta"}, el("span",{class:"znak "+(d.status||""),text:STATUS[d.status]||d.status}), el("span",{text:(TYP[d.typ]||d.typ)+" · "+kiedy(d.data_publikacji)})));
+  t.append(el("div",{class:"meta"}, el("span",{class:"chip "+(d.status||""),text:STATUS[d.status]||d.status}), el("span",{text:(TYP[d.typ]||d.typ||"")+" · "+kiedy(d.data_publikacji)})));
   const edytowalny = !["opublikowany","publikowanie"].includes(d.status);
-  if(d.publikacja==="reczna") t.append(el("div",{class:"info uwaga",text:"Ten post wymaga muzyki z biblioteki Instagrama — wrzucasz go ręcznie z telefonu (pliki i instrukcja w iCloud, folder „gotowe”). Po wrzuceniu kliknij „Wrzuciłem ręcznie”."}));
+  if(d.publikacja==="reczna") t.append(el("div",{class:"info uwaga",text:"Ten post ma muzykę z biblioteki Instagrama — wrzucasz go ręcznie z telefonu (pliki i instrukcja w iCloud, folder „gotowe”). Po wrzuceniu kliknij „Wrzuciłem ręcznie”."}));
   if(d.uwaga_piotra) t.append(el("div",{class:"info",text:"Twoja uwaga: "+d.uwaga_piotra}));
   if(d.bledy&&d.bledy.length&&d.status!=="opublikowany") t.append(el("div",{class:"info uwaga",text:"Ostatni problem: "+d.bledy[d.bledy.length-1]}));
   if(d.wyniki&&Object.keys(d.wyniki).length){
     const w=el("div",{class:"info dobrze"}, "Opublikowano: ");
-    for(const [pl,v] of Object.entries(d.wyniki)){ if(v.link&&/^https:\/\//.test(v.link)) w.append(el("a",{href:v.link,target:"_blank",rel:"noopener",text:pl==="instagram"?"Instagram":pl==="facebook"?"Facebook":pl}), " "); }
+    for(const [pl,v] of Object.entries(d.wyniki)){ if(v.link&&/^https:\/\//.test(v.link)) w.append(el("a",{href:v.link,target:"_blank",rel:"noopener",text:pl==="instagram"?"Instagram":pl==="facebook"?"Facebook":pl}), "  "); }
     t.append(w);
   }
   if(d.statystyki){
-    const s=el("div",{class:"statystyki"});
-    for(const pl of ["instagram","facebook"]) if(d.statystyki[pl]) s.append(el("span",{}, (pl==="instagram"?"Instagram":"Facebook")+": ", el("b",{text:"♥ "+d.statystyki[pl].polubienia}), "  ", el("b",{text:"💬 "+d.statystyki[pl].komentarze})));
-    t.append(s, el("div",{class:"drobne",text:"Wyniki odświeżane raz dziennie (ostatnio: "+kiedy(d.statystyki.aktualizacja)+")."}));
+    for(const pl of ["instagram","facebook"]) if(d.statystyki[pl]) t.append(el("div",{class:"liczby",style:"margin:6px 2px"}, el("span",{text:pl==="instagram"?"Instagram":"Facebook"}), el("span",{}, "♥ ", el("b",{text:String(d.statystyki[pl].polubienia)})), el("span",{}, "💬 ", el("b",{text:String(d.statystyki[pl].komentarze)}))));
+    t.append(el("div",{class:"drobne",text:"Aktualizacja: "+kiedy(d.statystyki.aktualizacja)}));
   }
-  // pola
   const pData=el("input",{type:"datetime-local",value:(d.data_publikacji||"").slice(0,16),disabled:!edytowalny});
   const pIg=el("textarea",{disabled:!edytowalny}); pIg.value=(d.opisy||{}).instagram||"";
   const pFb=el("textarea",{disabled:!edytowalny}); pFb.value=(d.opisy||{}).facebook||"";
-  t.append(el("label",{text:"Termin publikacji"}), pData, el("label",{text:"Opis na Instagram"}), pIg, el("label",{text:"Opis na Facebook"}), pFb);
-  if(edytowalny) t.append(el("p",{class:"drobne",text:(slotyTekst?"Sloty: "+slotyTekst+". ":"")+"Zmiany zapisują się w chmurze i trafiają też do paczki w iCloud."}));
+  t.append(el("label",{class:"pole",text:"Termin publikacji"}), pData);
+  if(edytowalny&&slotyTekst) t.append(el("div",{class:"drobne",style:"margin:6px 2px 0",text:"Sloty: "+slotyTekst}));
+  t.append(el("label",{class:"pole",text:"Opis na Instagram"}), pIg, el("label",{class:"pole",text:"Opis na Facebook"}), pFb);
 
-  const zmiany=()=>{ const n={}; const data=pData.value; if(data&&data!==(d.data_publikacji||"").slice(0,16)) n.data_publikacji=data;
+  const zmiany=()=>{ const n={}; if(pData.value&&pData.value!==(d.data_publikacji||"").slice(0,16)) n.data_publikacji=pData.value;
     if(pIg.value!==((d.opisy||{}).instagram||"")||pFb.value!==((d.opisy||{}).facebook||"")) n.opisy={...(d.opisy||{}),instagram:pIg.value.trim(),facebook:pFb.value.trim()}; return n; };
+  const przyciski=[];
   const akcja=async (opis, zmien, poAkcji)=>{
     przyciski.forEach(b=>b.disabled=true);
     try{
@@ -299,25 +387,21 @@ async function otworz(p){
       o.close(); rysuj(); toast(opis+" ✓");
     }catch(e){ toast("Nie udało się: "+e.message, 6000); przyciski.forEach(b=>b.disabled=false); }
   };
-  const przyciski=[];
   const btn=(tekst,klasa,fn)=>{ const b=el("button",{class:"btn "+klasa,type:"button",text:tekst,onclick:fn}); przyciski.push(b); pr.append(b); return b; };
   const zatwierdz=nd=>{ nd.status="zaplanowany"; nd.zatwierdzono=teraz(); nd.zatwierdzono_w="aplikacja"; nd.proby=0; };
   const publikujTeraz=()=>{ if(!confirm("Opublikować teraz na Instagramie i Facebooku?")) return;
     akcja("Publikacja zlecona", nd=>{ zatwierdz(nd); nd.data_publikacji=teraz(); },
-      async()=>{ try{ await gh(`${repo()}/actions/workflows/publikuj.yml/dispatches`,{method:"POST",body:{ref:"main"}}); toast("Publikuję — post pojawi się za 2–5 min.",6000);}catch(e){ toast("Zapisane; publikator ruszy w ciągu 30 min ("+e.message+")",7000);} }); };
+      async()=>{ try{ await gh(`${repo()}/actions/workflows/publikuj.yml/dispatches`,{method:"POST",body:{ref:"main"}}); setTimeout(()=>toast("Publikuję — post pojawi się za 2–5 min.",6000),800);}catch(e){ setTimeout(()=>toast("Zapisane; publikator ruszy w ciągu 30 min",7000),800);} }); };
+  const odrzuc=()=>{ const u=prompt("Co poprawić / dlaczego odrzucasz? (opcjonalnie)"); if(u===null) return; akcja("Odrzucono", nd=>{ nd.status="odrzucony"; if(u) nd.uwaga_piotra=u; }); };
   const st=d.status;
   if(d.publikacja==="reczna" && edytowalny){
     btn("Wrzuciłem ręcznie","ok",()=>akcja("Oznaczono jako wrzucony", nd=>{ nd.status="opublikowany"; nd.wyniki={...(nd.wyniki||{}), reczna:{czas:teraz()}}; }));
-    btn("Zapisz zmiany","",()=>akcja("Zapisano", ()=>{}));
-    btn("Odrzuć","cichy",()=>{ const u=prompt("Co poprawić / dlaczego odrzucasz? (opcjonalnie)"); if(u===null) return; akcja("Odrzucono", nd=>{ nd.status="odrzucony"; if(u) nd.uwaga_piotra=u; }); });
+    btn("Zapisz","",()=>akcja("Zapisano", ()=>{})); btn("Odrzuć","cichy",odrzuc);
   } else if(st==="gotowy"){
     btn("Zatwierdź","glowny",()=>akcja("Zatwierdzono", zatwierdz));
-    btn("Opublikuj teraz","",publikujTeraz);
-    btn("Zapisz zmiany","",()=>akcja("Zapisano", ()=>{}));
-    btn("Odrzuć","cichy",()=>{ const u=prompt("Co poprawić / dlaczego odrzucasz? (opcjonalnie)"); if(u===null) return; akcja("Odrzucono", nd=>{ nd.status="odrzucony"; if(u) nd.uwaga_piotra=u; }); });
+    btn("Opublikuj teraz","",publikujTeraz); btn("Zapisz","",()=>akcja("Zapisano", ()=>{})); btn("Odrzuć","cichy",odrzuc);
   } else if(st==="zaplanowany"){
-    btn("Opublikuj teraz","glowny",publikujTeraz);
-    btn("Zapisz zmiany","",()=>akcja("Zapisano", ()=>{}));
+    btn("Opublikuj teraz","glowny",publikujTeraz); btn("Zapisz","",()=>akcja("Zapisano", ()=>{}));
     btn("Wstrzymaj","cichy",()=>akcja("Cofnięto do akceptacji", nd=>{ nd.status="gotowy"; delete nd.zatwierdzono; delete nd.zatwierdzono_w; }));
   } else if(st==="blad"||st==="wstrzymany"){
     btn("Zaplanuj ponownie","glowny",()=>{ if(!pData.value||pData.value<=teraz()){ toast("Ustaw termin w przyszłości albo użyj „Opublikuj teraz”."); return; } akcja("Zaplanowano ponownie", zatwierdz); });
@@ -326,93 +410,147 @@ async function otworz(p){
   } else if(st==="odrzucony"){
     btn("Przywróć do akceptacji","",()=>akcja("Przywrócono", nd=>{ nd.status="gotowy"; }));
   }
-  btn("Zamknij","cichy",()=>o.close());
   o.showModal(); t.scrollTop=0;
 }
 
-/* ───────── zlecenia ───────── */
+/* ───────── wrzucanie materiałów i zlecenia ───────── */
 const RODZAJ={rolka:"Rolka",karuzela:"Karuzela",post:"Post ze zdjęciem",inne:"Inne"};
 const ZSTATUS={nowe:"Nowe",realizacja:"W realizacji",zrobione:"Zrobione"};
-function rysujZlecenia(t){
-  t.append(el("div",{class:"sekcja-t",text:"Nowe zlecenie"}));
+function rysujDodaj(t){
+  t.append(el("h1",{class:"tytul",text:"Wrzuć"}), el("p",{class:"podtytul",text:"Materiały z imprez i zlecenia nowych postów"}));
+  const seg=el("div",{class:"segment zakladki2"}, ...[["materialy","Materiały"],["zlecenie","Zleć post"],["historia","Historia"]].map(([k,v])=>el("button",{type:"button",class:podzakladka===k?"akt":"",text:v,onclick:()=>{ podzakladka=k; rysuj(); }})));
+  t.append(seg);
+  if(podzakladka==="materialy") return formularzMaterialow(t);
+  if(podzakladka==="zlecenie") return formularzZlecenia(t);
+  rysujHistorie(t);
+}
+function strefaPlikow(onZmiana){
+  const wybrane=[]; const podglady=el("div",{class:"podglady"});
+  const input=el("input",{type:"file",multiple:true,accept:"image/*,video/*",hidden:true});
+  const strefa=el("label",{class:"strefa"}, input);
+  strefa.insertAdjacentHTML("afterbegin",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>');
+  strefa.append(el("b",{text:"Dodaj zdjęcia i filmy"}), el("span",{class:"drobne",text:`Z galerii telefonu lub z dysku · do ${MAKS_MB} MB na plik`}));
+  const dodaj=(fs)=>{ for(const f of fs){ if(f.size>MAKS_MB*1048576){ toast(`„${f.name}” ma ${mb(f.size)} — za duży. Wrzuć go do wrzutni w iCloud.`,7000); continue; } wybrane.push(f);
+      const k=el("div",{}, el("span",{text:`${f.name} · ${mb(f.size)}`}));
+      if(f.type.startsWith("image/")) k.style.backgroundImage=`url("${URL.createObjectURL(f)}")`;
+      else { const v=el("video",{muted:true,playsinline:true,preload:"metadata",src:URL.createObjectURL(f)+"#t=0.5",style:"width:100%;height:100%;object-fit:cover"}); k.prepend(v); }
+      podglady.append(k); }
+    onZmiana(wybrane); };
+  input.addEventListener("change",()=>{ dodaj([...input.files]); input.value=""; });
+  ["dragenter","dragover"].forEach(e=>strefa.addEventListener(e,ev=>{ ev.preventDefault(); strefa.classList.add("nad"); }));
+  ["dragleave","drop"].forEach(e=>strefa.addEventListener(e,ev=>{ ev.preventDefault(); strefa.classList.remove("nad"); }));
+  strefa.addEventListener("drop",ev=>dodaj([...ev.dataTransfer.files]));
+  return {wezel:el("div",{}, strefa, podglady), wybrane};
+}
+function formularzMaterialow(t){
+  const {wezel, wybrane}=strefaPlikow(()=>{ licz.textContent=wybrane.length?`${wybrane.length} plik(ów) · ${mb(wybrane.reduce((a,f)=>a+f.size,0))}`:""; });
+  const licz=el("div",{class:"drobne",style:"margin-top:8px"});
+  const nazwa=el("input",{type:"text",placeholder:"np. Wesele Kozienice"});
+  const data=el("input",{type:"date",value:teraz().slice(0,10)});
+  const notatka=el("textarea",{placeholder:"Np. najlepszy moment ok. 1:20, nie pokazywać dzieci, para zgodziła się na publikację.",style:"min-height:96px"});
+  const zrob=el("input",{type:"checkbox",checked:true});
+  const pomysl=el("textarea",{placeholder:"Pomysł na post (opcjonalnie): np. rolka z pierwszego tańca w dymie.",style:"min-height:80px"});
+  const postep=el("div",{class:"postep",hidden:true}, el("i"));
+  const wyslij=el("button",{class:"btn glowny",type:"button",text:"Wyślij materiały"});
+  wyslij.onclick=async()=>{
+    if(!wybrane.length){ toast("Dodaj przynajmniej jeden plik."); return; }
+    if(!nazwa.value.trim()){ toast("Wpisz, z jakiej to imprezy."); nazwa.focus(); return; }
+    wyslij.disabled=true; postep.hidden=false;
+    const folder=`${data.value||teraz().slice(0,10)}_${slug(nazwa.value)}_${teraz().slice(11).replace(":","")}`;
+    const uzyte=new Set(); const pliki=wybrane.map(f=>{ let n=nazwaPliku(f.name); while(uzyte.has(n)) n="1-"+n; uzyte.add(n); return {sciezka:`materialy/${folder}/${n}`, plik:f, n}; });
+    const info={utworzono:teraz(), nazwa:nazwa.value.trim(), data:data.value||null, notatka:notatka.value.trim()||null, pliki:pliki.map(p=>p.n), zrob_post:zrob.checked, pomysl:pomysl.value.trim()||null};
+    const doWyslania=[...pliki, {sciezka:`materialy/${folder}/info.json`, tekst:JSON.stringify(info,null,2)+"\n"}];
+    if(zrob.checked) doWyslania.push({sciezka:`zlecenia/${folder}/zlecenie.json`, tekst:JSON.stringify({utworzono:teraz(), rodzaj:"auto", pomysl:pomysl.value.trim()||"Zrób post z tych materiałów (najlepsze ujęcia).", termin:null, materialy:folder, pliki:[], status:"nowe"},null,2)+"\n"});
+    try{
+      await wyslijCommit(doWyslania, `aplikacja: materiały „${info.nazwa}” (${pliki.length} plików)`, x=>postep.firstChild.style.width=(x*100)+"%");
+      toast("Materiały wysłane ✓ Laptop je odbierze przy najbliższej synchronizacji.",6000);
+      podzakladka="historia"; await laduj();
+    }catch(e){ toast("Nie udało się: "+e.message,7000); wyslij.disabled=false; }
+  };
+  t.append(el("div",{class:"panel"}, wezel, licz,
+    el("label",{class:"pole",text:"Z jakiej imprezy?"}), nazwa,
+    el("label",{class:"pole",text:"Data imprezy"}), data,
+    el("label",{class:"pole",text:"Notatka (co pokazać, czego nie)"}), notatka,
+    el("label",{class:"przelacz"}, zrob, el("span",{text:"Zrób z tego post (rolkę lub karuzelę)"})),
+    pomysl, postep,
+    el("div",{style:"margin-top:16px;display:flex"}, wyslij),
+    el("p",{class:"drobne",style:"margin:12px 2px 0",text:`Pliki ponad ${MAKS_MB} MB (długie filmy 4K) wrzuć do wrzutni w iCloud — aplikacja Pliki → iCloud Drive.`})));
+}
+function formularzZlecenia(t){
   const rodzaj=el("select",{}, ...Object.entries(RODZAJ).map(([k,v])=>el("option",{value:k,text:v})));
-  const pomysl=el("textarea",{placeholder:"Np. rolka z pierwszego tańca w dymie, hak: „Tak wygląda Taniec w chmurach”. Albo: karuzela z ostatniego wesela — wybierz 8 najlepszych zdjęć."});
+  const pomysl=el("textarea",{placeholder:"Np. karuzela „5 rzeczy, o które warto zapytać zespół”, albo rolka z nagrania X z hakiem „…”."});
   const termin=el("input",{type:"date"});
-  const wrzutnia=el("input",{type:"text",placeholder:"np. 2026-12-05 Wesele (opcjonalnie)"});
-  const pliki=el("input",{type:"file",multiple:true,accept:"image/*,video/*"});
-  const pasek=el("div",{class:"pasek",hidden:true}, el("i"));
+  const wrzutnia=el("input",{type:"text",placeholder:"np. folder we wrzutni iCloud (opcjonalnie)"});
+  const {wezel, wybrane}=strefaPlikow(()=>{});
+  const postep=el("div",{class:"postep",hidden:true}, el("i"));
   const wyslij=el("button",{class:"btn glowny",type:"button",text:"Wyślij zlecenie"});
   wyslij.onclick=async()=>{
-    if(!pomysl.value.trim()){ toast("Opisz, co mam przygotować."); return; }
-    const fs=[...pliki.files]; const zaduze=fs.find(f=>f.size>90*1024*1024);
-    if(zaduze){ toast(`„${zaduze.name}” ma ponad 90 MB — wrzuć go do wrzutni w iCloud i wpisz nazwę folderu.`,8000); return; }
-    wyslij.disabled=true; pasek.hidden=false;
+    if(!pomysl.value.trim()){ toast("Opisz, co mam przygotować."); pomysl.focus(); return; }
+    wyslij.disabled=true; postep.hidden=false;
     const stamp=teraz().replace("T","_").replace(":","");
+    const pliki=wybrane.map(f=>({sciezka:`zlecenia/${stamp}/${nazwaPliku(f.name)}`, plik:f}));
+    const z={utworzono:teraz(), rodzaj:rodzaj.value, pomysl:pomysl.value.trim(), termin:termin.value||null, wrzutnia:wrzutnia.value.trim()||null, pliki:pliki.map(p=>p.sciezka.split("/").pop()), status:"nowe"};
     try{
-      const nazwy=[];
-      for(let i=0;i<fs.length;i++){
-        const f=fs[i]; const nazwa=f.name.replace(/[^\w.\-]+/g,"_");
-        const b64=await new Promise((ok,zle)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(",")[1]); r.onerror=zle; r.readAsDataURL(f); });
-        await zapiszPlik(`zlecenia/${stamp}/${nazwa}`, b64, null, `aplikacja: plik do zlecenia ${stamp}`, true);
-        nazwy.push(nazwa); pasek.firstChild.style.width=((i+1)/(fs.length+1)*100)+"%";
-      }
-      const z={utworzono:teraz(), rodzaj:rodzaj.value, pomysl:pomysl.value.trim(), termin:termin.value||null, wrzutnia:wrzutnia.value.trim()||null, pliki:nazwy, status:"nowe"};
-      await zapiszPlik(`zlecenia/${stamp}/zlecenie.json`, JSON.stringify(z,null,2)+"\n", null, `aplikacja: nowe zlecenie ${stamp}`);
-      pasek.firstChild.style.width="100%";
-      toast("Zlecenie wysłane ✓ Przygotuję je przy najbliższym uruchomieniu autopilota.",6000);
-      await laduj(); zakladka="zlecenia"; rysuj();
-    }catch(e){ toast("Nie udało się: "+e.message,6000); wyslij.disabled=false; }
+      await wyslijCommit([...pliki, {sciezka:`zlecenia/${stamp}/zlecenie.json`, tekst:JSON.stringify(z,null,2)+"\n"}], `aplikacja: nowe zlecenie ${stamp}`, x=>postep.firstChild.style.width=(x*100)+"%");
+      toast("Zlecenie wysłane ✓",5000); podzakladka="historia"; await laduj();
+    }catch(e){ toast("Nie udało się: "+e.message,7000); wyslij.disabled=false; }
   };
-  t.append(el("label",{text:"Co przygotować?"}), rodzaj, el("label",{text:"Pomysł / opis"}), pomysl,
-    el("div",{class:"wiersz"}, el("div",{}, el("label",{text:"Preferowany dzień (opcjonalnie)"}), termin)),
-    el("label",{text:"Materiał — folder we wrzutni iCloud"}), wrzutnia,
-    el("label",{text:"…albo dodaj zdjęcia / krótkie filmy (do 90 MB każdy)"}), pliki, pasek,
-    el("div",{style:"margin-top:14px;display:flex"}, wyslij),
-    el("p",{class:"drobne",text:"Zlecenia realizuje autopilot na laptopie (codziennie rano) albo od razu, gdy napiszesz do Claude’a „zrób zlecenia”. Gotowy post pojawi się w „Do akceptacji”."}));
-  const lista=[...zlecenia].sort((a,b)=>(b.d.utworzono||"").localeCompare(a.d.utworzono||""));
-  if(lista.length){
-    t.append(el("div",{class:"sekcja-t",text:"Twoje zlecenia"}));
-    for(const z of lista){
-      t.append(el("div",{class:"zlecenie"},
-        el("div",{class:"meta"}, el("span",{class:"znak "+(z.d.status==="zrobione"?"opublikowany":z.d.status==="realizacja"?"zaplanowany":"gotowy"),text:ZSTATUS[z.d.status]||z.d.status}), el("span",{text:(RODZAJ[z.d.rodzaj]||z.d.rodzaj)+" · "+kiedy(z.d.utworzono)})),
-        el("p",{text:z.d.pomysl||""}),
-        z.d.wynik?el("p",{class:"drobne",text:"→ "+z.d.wynik}):null));
-    }
-  }
+  t.append(el("div",{class:"panel"},
+    el("label",{class:"pole",style:"margin-top:0",text:"Co przygotować?"}), rodzaj,
+    el("label",{class:"pole",text:"Pomysł / wytyczne"}), pomysl,
+    el("label",{class:"pole",text:"Preferowany dzień (opcjonalnie)"}), termin,
+    el("label",{class:"pole",text:"Materiał we wrzutni iCloud (opcjonalnie)"}), wrzutnia,
+    el("label",{class:"pole",text:"…albo dołącz pliki"}), wezel, postep,
+    el("div",{style:"margin-top:16px;display:flex"}, wyslij),
+    el("p",{class:"drobne",style:"margin:12px 2px 0",text:"Zlecenia robi autopilot na laptopie (codziennie rano) albo od razu, gdy napiszesz do Claude’a „zrób zlecenia”. Gotowy post trafi do „Akceptacja”."})));
+}
+function rysujHistorie(t){
+  const wpisy=[];
+  for(const m of materialy) wpisy.push({kiedy:m.d.utworzono, el:el("div",{class:"wpis"}, el("div",{class:"meta"}, el("span",{class:"chip zaplanowany",text:"Czeka na laptop"}), el("span",{text:"Materiały · "+kiedy(m.d.utworzono)})), el("p",{text:`${m.d.nazwa} — ${(m.d.pliki||[]).length} plików`}))});
+  for(const [f,v] of Object.entries(odebrane)) wpisy.push({kiedy:v.utworzono||v.odebrano, el:el("div",{class:"wpis"}, el("div",{class:"meta"}, el("span",{class:"chip opublikowany",text:"Odebrane"}), el("span",{text:"Materiały · "+kiedy(v.odebrano)})), el("p",{text:`${v.nazwa||f} — ${v.pliki||0} plików`}))});
+  for(const z of zlecenia) wpisy.push({kiedy:z.d.utworzono, el:el("div",{class:"wpis"},
+    el("div",{class:"meta"}, el("span",{class:"chip "+(z.d.status==="zrobione"?"opublikowany":z.d.status==="realizacja"?"zaplanowany":"gotowy"),text:ZSTATUS[z.d.status]||z.d.status}), el("span",{text:"Zlecenie · "+kiedy(z.d.utworzono)})),
+    el("p",{text:z.d.pomysl||""}), z.d.wynik?el("p",{class:"drobne",text:"→ "+z.d.wynik}):null)});
+  wpisy.sort((a,b)=>(b.kiedy||"").localeCompare(a.kiedy||""));
+  if(!wpisy.length) t.append(el("div",{class:"pusto"}, el("b",{text:"Pusto"}), "Wysłane materiały i zlecenia pojawią się tutaj."));
+  wpisy.forEach(w=>t.append(w.el));
 }
 
 /* ───────── konfiguracja ───────── */
 function pokazKonfig(){
-  const owner=el("input",{type:"text",autocapitalize:"off",autocomplete:"username",value:cfg?.owner||""});
+  const owner=el("input",{type:"text",autocapitalize:"off",autocomplete:"username",value:cfg?.owner||"",placeholder:"beres94"});
   const repoI=el("input",{type:"text",autocapitalize:"off",value:cfg?.repo||"granieweselne-dane"});
-  const repoDj=el("input",{type:"text",autocapitalize:"off",value:cfg?.repoDj||"",placeholder:"np. dj-dane (opcjonalnie)"});
-  const token=el("input",{type:"password",autocomplete:"off",placeholder:cfg?.token?"(zapisany — zostaw puste, by nie zmieniać)":"github_pat_…"});
+  const repoDj=el("input",{type:"text",autocapitalize:"off",value:cfg?.repoDj||"",placeholder:"np. dj-dane (gdy będzie podłączony)"});
+  const token=el("input",{type:"password",autocomplete:"off",placeholder:cfg?.token?"(zapisany — zostaw puste)":"github_pat_…"});
   const zapisz=el("button",{class:"btn glowny",type:"button",text:"Połącz"});
   zapisz.onclick=async()=>{
-    const c={owner:owner.value.trim(), repo:repoI.value.trim(), repoDj:repoDj.value.trim(), profil:cfg?.profil||"zespol", token:token.value.trim()||cfg?.token||""};
-    if(!c.owner||!c.repo||!c.token){ toast("Uzupełnij wszystkie pola."); return; }
-    const stary=cfg; cfg=c;
-    try{ c.profil="zespol"; await gh(repo()); if(c.repoDj){ c.profil="dj"; await gh(repo()); } c.profil="zespol"; zapiszCfg(c); rysujProfil(); toast("Połączono ✓"); zakladka="akceptacja"; laduj(); }
-    catch(e){ cfg=stary; toast("Nie działa: "+e.message,6000); }
+    const c={owner:owner.value.trim(), repo:repoI.value.trim(), repoDj:repoDj.value.trim(), profil:"zespol", token:token.value.trim()||cfg?.token||""};
+    if(!c.owner||!c.repo||!c.token){ toast("Uzupełnij login, repozytorium i klucz."); return; }
+    const stary=cfg; cfg=c; zapisz.disabled=true;
+    try{ await gh(repo()); if(c.repoDj){ cfg={...c,profil:"dj"}; await gh(repo()); cfg=c; } zapiszCfg(c); posty=[]; toast("Połączono ✓"); zakladka="akceptacja"; laduj(); }
+    catch(e){ cfg=stary; zapisz.disabled=false; toast((c.repoDj&&cfg!==stary?"Repozytorium DJ-a: ":"")+"Nie działa — "+e.message,7000); }
   };
-  const t=$("#tresc");
-  t.replaceChildren(el("div",{class:"konfig"},
-    el("h2",{style:"font-weight:500;font-size:20px",text:"Połączenie z chmurą"}),
-    el("p",{class:"drobne",text:"Panel czyta i zapisuje posty w Twoim prywatnym repozytorium GitHub. Klucz zostaje tylko na tym urządzeniu."}),
-    el("label",{text:"Login GitHub"}), owner, el("label",{text:"Repozytorium zespołu (Granieweselne)"}), repoI, el("label",{text:"Repozytorium DJ-a (gdy będzie podłączone)"}), repoDj, el("label",{text:"Klucz dostępu (fine-grained token)"}), token,
-    el("div",{style:"margin-top:16px;display:flex;gap:8px"}, zapisz, cfg?el("button",{class:"btn cichy",type:"button",text:"Anuluj",onclick:()=>laduj()}):null),
-    cfg?el("button",{class:"btn cichy",type:"button",style:"margin-top:24px;width:100%",text:"Wyloguj z tego urządzenia",onclick:()=>{ try{localStorage.removeItem(KLUCZ);}catch(e){} cfg=null; pokazKonfig(); }}):null,
-    el("p",{class:"drobne",style:"margin-top:18px",text:"Na iPhonie: Udostępnij → „Do ekranu początkowego”, żeby mieć panel jak aplikację."})));
+  rysujProfil();
+  $("#tresc").replaceChildren(el("div",{class:"konfig"},
+    el("h1",{class:"tytul",text:"Połączenie"}), el("p",{class:"podtytul",text:"Aplikacja czyta i zapisuje posty w Twoich prywatnych repozytoriach GitHub. Klucz zostaje tylko na tym urządzeniu."}),
+    el("div",{class:"panel"},
+      el("label",{class:"pole",style:"margin-top:0",text:"Login GitHub"}), owner,
+      el("label",{class:"pole",text:"Repozytorium zespołu"}), repoI,
+      el("label",{class:"pole",text:"Repozytorium DJ-a (opcjonalnie)"}), repoDj,
+      el("label",{class:"pole",text:"Klucz dostępu (fine-grained token)"}), token,
+      el("div",{style:"margin-top:18px;display:flex;gap:8px"}, zapisz, cfg?el("button",{class:"btn cichy",type:"button",text:"Anuluj",onclick:()=>laduj()}):null)),
+    el("p",{class:"drobne",style:"margin:16px 4px"}, "Na iPhonie: w Safari Udostępnij → „Do ekranu początkowego”, żeby mieć ikonę jak w zwykłej aplikacji."),
+    cfg?el("button",{class:"btn cichy",type:"button",style:"width:100%",text:"Wyloguj z tego urządzenia",onclick:()=>{ try{localStorage.removeItem(KLUCZ);}catch(e){} cfg=null; posty=[]; pokazKonfig(); }}):null));
 }
 
 /* ───────── start ───────── */
-document.querySelectorAll("#zakladki button").forEach(b=>b.onclick=()=>{ zakladka=b.dataset.z; if(cfg) rysuj(); });
+document.querySelectorAll("#nawigacja button").forEach(b=>b.onclick=()=>{ zakladka=b.dataset.z; if(cfg) rysuj(); window.scrollTo({top:0}); });
+document.querySelectorAll("#profile button").forEach(b=>b.onclick=()=>{ if(!cfg||b.dataset.p===profil()) return; zapiszCfg({...cfg, profil:b.dataset.p}); blobCache.clear(); posty=[]; zlecenia=[]; materialy=[]; odebrane={}; laduj(); });
 $("#odswiez").onclick=()=>{ blobCache.clear(); laduj(); };
 $("#ustawienia").onclick=pokazKonfig;
-$("#profil").onclick=()=>{ if(!cfg||!cfg.repoDj) return; zapiszCfg({...cfg, profil: profil()==="dj"?"zespol":"dj"}); blobCache.clear(); posty=[]; zlecenia=[]; rysujProfil(); zakladka="akceptacja"; laduj(); };
-rysujProfil();
 $("#o-zamknij").onclick=()=>$("#okno").close();
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&cfg&&!$("#okno").open) laduj(); });
+$("#okno").addEventListener("click",e=>{ if(e.target.id==="okno") $("#okno").close(); });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&cfg&&!$("#okno").open&&zakladka!=="dodaj") laduj(); });
 laduj();
 </script>
 </body>
