@@ -133,6 +133,43 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--akcent);
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%) translateY(30px);opacity:0;background:var(--tekst);color:var(--tlo);padding:12px 18px;border-radius:14px;font-size:15px;font-weight:550;transition:.25s;z-index:60;max-width:calc(100% - 32px);pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 #toast.widoczny{transform:translateX(-50%) translateY(0);opacity:1}
 .konfig{max-width:460px;margin:10px auto}
+.zakladki2{overflow-x:auto;scrollbar-width:none;max-width:100%;width:max-content}.zakladki2::-webkit-scrollbar{display:none}
+.slot{display:flex;align-items:center;gap:12px;width:100%;border:0;background:var(--karta);border-radius:16px;box-shadow:var(--cien);padding:10px 12px;margin-bottom:8px;text-align:left;cursor:pointer;color:var(--tekst)}
+.slot .godz{font-weight:750;font-size:15px;min-width:46px;font-variant-numeric:tabular-nums}
+.slot .th{width:44px;height:55px;border-radius:10px;background:var(--karta2) center/cover;flex:none}
+.slot .slot-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.slot .slot-t b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.wolny{background:none;box-shadow:none;border:1.5px dashed var(--linia);color:var(--szary)}
+.slot.wolny b{color:var(--szary)}
+.slot.wolny:hover{border-color:var(--akcent);color:var(--akcent)}
+.wykres{width:100%;height:auto;max-height:240px}
+.wykres .s-a{fill:var(--akcent)} .wykres .s-k{fill:var(--info)} .wykres text{font-size:11px;fill:var(--szary);font-family:var(--font)} .wykres .wartosc{fill:var(--tekst);font-weight:650}
+.wykres-box{overflow-x:auto}
+.legenda{display:flex;gap:16px;font-size:12.5px;color:var(--szary);margin-top:6px}.legenda span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legenda .l-a::before{background:var(--akcent)}.legenda .l-k::before{background:var(--info)}
+.pasek-w{display:grid;grid-template-columns:110px 1fr 44px;align-items:center;gap:10px;margin:8px 0;font-size:14px}.pasek-w b{text-align:right;font-variant-numeric:tabular-nums}
+.pasek-t{height:10px;background:var(--karta2);border-radius:5px;overflow:hidden}.pasek-t i{display:block;height:100%;background:var(--akcent);border-radius:5px}
+.lista{margin:8px 0 0;padding-left:20px;line-height:1.5}.lista li{margin:4px 0}
+.chipy{display:flex;flex-wrap:wrap;gap:8px}
+.chip-k{display:inline-flex;align-items:center;gap:6px;background:var(--karta2);border-radius:999px;padding:6px 6px 6px 12px;font-size:14px}
+.chip-k button{border:0;background:var(--karta);width:22px;height:22px;border-radius:50%;cursor:pointer;font-size:11px;color:var(--szary)}
+.chip-h{border:1px solid var(--linia);background:var(--karta);border-radius:12px;padding:8px 12px;font-size:14px;text-align:left;cursor:pointer;color:var(--tekst)}
+.chip-h:hover{border-color:var(--akcent)}
+.link{color:var(--akcent);font-weight:600;font-size:14px;display:inline-block;margin-top:8px;text-decoration:none}
+.wpis.zrobione{opacity:.55}
+/* podgląd IG */
+.ig{max-width:420px;margin:0 auto;background:#fff;color:#111;border-radius:16px;overflow:hidden;border:1px solid rgba(0,0,0,.08);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.ig-g{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.ig-g i{width:32px;height:32px;border-radius:50%;background:var(--akcent);color:var(--akcent-tekst);display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;box-shadow:0 0 0 2px #fff,0 0 0 4px #e1306c}
+.ig-g b{flex:1;font-size:14px}.ig-g span{color:#555}
+.ig-media{aspect-ratio:4/5;background:#eee center/cover;position:relative;overflow:hidden}
+.ig-media video{width:100%;height:100%;object-fit:cover}
+.ig-reel,.ig-licz{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:3px 8px;border-radius:999px}
+.ig-ikony{padding:10px 12px 4px;font-size:20px;letter-spacing:2px}
+.ig-opis{padding:2px 12px 4px;font-size:14px;line-height:1.4}
+.ig-tag{color:#00376b}
+.ig-wiecej{border:0;background:none;color:#737373;padding:0;font-size:14px;cursor:pointer}
+.ig-czas{padding:4px 12px 12px;font-size:10.5px;color:#737373;letter-spacing:.03em}
 </style>
 </head>
 <body data-profil="zespol">
@@ -168,6 +205,7 @@ let cfg = wczytajCfg();
 let posty = [], zlecenia = [], materialy = [], odebrane = {};
 let zakladka = "akceptacja", podzakladka = "materialy";
 let slotyTekst = "";
+let ustawienia = {}, tematy = null, propozycje = null, konta = null, raport = null, planWidok = "kalendarz";
 const blobCache = new Map();
 const MAKS_MB = 95;
 
@@ -270,9 +308,11 @@ async function laduj(){
     ]);
     posty=np; zlecenia=nz; materialy=nm;
     odebrane={}; if(pliki.includes("materialy/odebrane.json")){ try{ odebrane=JSON.parse((await plikTekst("materialy/odebrane.json")).tekst); }catch(e){} }
-    slotyTekst="";
-    if(pliki.includes("autopilot/ustawienia.json")){ try{ const u=JSON.parse((await plikTekst("autopilot/ustawienia.json")).tekst);
-      slotyTekst=Object.entries(u.sloty||{}).filter(([,g])=>g.length).map(([d,g])=>`${d} ${g.join(", ")}`).join(" · "); }catch(e){} }
+    slotyTekst=""; ustawienia={}; tematy=propozycje=konta=raport=null;
+    const opc=async (sc, json=true)=>{ if(!pliki.includes(sc)) return null; try{ const x=await plikTekst(sc); return {sha:x.sha, d: json?JSON.parse(x.tekst):x.tekst}; }catch(e){ return null; } };
+    const [u, tm, pr, ko, ra] = await Promise.all([opc("autopilot/ustawienia.json"), opc("autopilot/tematy.md",false), opc("autopilot/propozycje.json"), opc("inspiracje/konta.json"), opc("inspiracje/raport.json")]);
+    if(u){ ustawienia=u.d; slotyTekst=Object.entries(ustawienia.sloty||{}).filter(([,g])=>g.length).map(([d,g])=>`${d==="sr"?"śr":d} ${g.join(", ")}`).join(" · "); }
+    tematy=tm; propozycje=pr; konta=ko; raport=ra;
     rysuj();
   }catch(e){
     $("#tresc").replaceChildren(el("div",{class:"pusto"}, el("b",{text:"Brak połączenia z chmurą"}), e.message, el("div",{style:"margin-top:16px;display:flex"}, el("button",{class:"btn glowny",type:"button",text:"Ustawienia połączenia",onclick:pokazKonfig}))));
@@ -305,16 +345,9 @@ function rysuj(){
     if(g.akceptacja.length){ if(g.uwaga.length) t.append(el("div",{class:"sekcja",text:"Czekają na Ciebie"})); t.append(siatka(g.akceptacja)); }
     if(!g.uwaga.length&&!g.akceptacja.length) t.append(el("div",{class:"pusto"}, el("b",{text:"Nic nie czeka"}), "Nowe posty pojawią się tutaj, gdy będą gotowe. Możesz też coś zlecić w zakładce „Wrzuć”."));
   } else if(zakladka==="plan"){
-    t.append(el("h1",{class:"tytul",text:"Plan publikacji"}), el("p",{class:"podtytul",text: slotyTekst?("Sloty: "+slotyTekst):"Zatwierdzone posty wyjdą same o czasie"}));
-    t.append(g.plan.length?siatka(g.plan):el("div",{class:"pusto"}, el("b",{text:"Pusty plan"}), "Zatwierdź coś w zakładce „Akceptacja”."));
+    rysujPlan(t,g);
   } else {
-    t.append(el("h1",{class:"tytul",text:"Wyniki"}), el("p",{class:"podtytul",text:"Odświeżane raz dziennie"}));
-    const suma=(pl,k)=>g.opublikowane.reduce((a,p)=>a+(((p.d.statystyki||{})[pl]||{})[k]||0),0);
-    t.append(el("div",{class:"kafle"},
-      el("div",{class:"kafel"}, el("b",{text:String(g.opublikowane.length)}), el("span",{text:"opublikowanych"})),
-      el("div",{class:"kafel"}, el("b",{text:String(suma("instagram","polubienia")+suma("facebook","polubienia"))}), el("span",{text:"polubień"})),
-      el("div",{class:"kafel"}, el("b",{text:String(suma("instagram","komentarze")+suma("facebook","komentarze"))}), el("span",{text:"komentarzy"}))));
-    t.append(el("div",{class:"sekcja",text:"Opublikowane"}), g.opublikowane.length?siatka(g.opublikowane):el("div",{class:"pusto"}, el("b",{text:"Jeszcze nic"}), "Tu zobaczysz posty po publikacji."));
+    return rysujWyniki(t,g);
   }
 }
 
@@ -334,6 +367,191 @@ function siatka(lista){
     s.append(el("button",{class:"karta",type:"button",onclick:()=>otworz(p)}, m, opis));
   }
   return s;
+}
+
+/* ───────── wspólne zapisy ───────── */
+async function zapiszPost(p, opis, zmien){
+  const sw=await plikTekst(p.sciezka); const nd=JSON.parse(sw.tekst); zmien(nd);
+  const r=await zapiszPlik(p.sciezka, JSON.stringify(nd,null,2)+"\n", sw.sha, `aplikacja: ${opis} — ${p.folder}`);
+  p.d=nd; p.sha=r.content.sha; return nd;
+}
+async function zapiszJson(sciezka, obiekt, sha, opis){ const r=await zapiszPlik(sciezka, JSON.stringify(obiekt,null,2)+"\n", sha, opis); return r.content.sha; }
+
+/* ───────── sloty i kalendarz ───────── */
+const DNI_KLUCZ=["nd","pon","wt","sr","czw","pt","sob"], DNI_PELNE=["Niedziela","Poniedziałek","Wtorek","Środa","Czwartek","Piątek","Sobota"];
+const p2=n=>String(n).padStart(2,"0");
+function isoDnia(d){ return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`; }
+function slotyPrzyszle(dni=28){
+  const out=[], s=ustawienia.sloty||{}, d0=new Date(); d0.setHours(0,0,0,0); const tz=teraz();
+  for(let i=0;i<dni;i++){ const d=new Date(d0); d.setDate(d0.getDate()+i);
+    const k=DNI_KLUCZ[d.getDay()]; const g=s[k]||s[k==="sr"?"śr":k]||[];
+    for(const godz of g){ const [h,m]=godz.split(":"); const iso=`${isoDnia(d)}T${p2(h)}:${p2(m)}`; if(iso>tz) out.push(iso); } }
+  return out;
+}
+const aktywne=()=>posty.filter(p=>!["odrzucony","opublikowany"].includes(p.d.status)&&p.d.data_publikacji);
+function wolneSloty(){ const zajete=new Set(aktywne().map(p=>p.d.data_publikacji.slice(0,16))); return slotyPrzyszle().filter(s=>!zajete.has(s)); }
+function wierszPosta(p, extra){
+  const th=el("div",{class:"th"}); const sc=miniatura(p); if(sc) plikBlob(sc).then(u=>th.style.backgroundImage=`url("${u}")`).catch(()=>{});
+  return el("button",{class:"slot",type:"button",onclick:()=>otworz(p)}, el("span",{class:"godz",text:(p.d.data_publikacji||"").slice(11,16)}), th,
+    el("span",{class:"slot-t"}, el("b",{text:(p.d.tytul||p.folder).replace(/^(Rolka|Karuzela):\s*/,"")}), el("span",{class:"chip "+p.d.status,text:STATUS[p.d.status]||p.d.status})), extra||null);
+}
+function rysujPlan(t,g){
+  t.append(el("h1",{class:"tytul",text:"Plan publikacji"}), el("p",{class:"podtytul",text: slotyTekst?("Sloty: "+slotyTekst):"Zatwierdzone posty wyjdą same o czasie"}));
+  t.append(el("div",{class:"segment zakladki2"}, ...[["kalendarz","Kalendarz"],["karty","Karty"]].map(([k,v])=>el("button",{type:"button",class:planWidok===k?"akt":"",text:v,onclick:()=>{ planWidok=k; rysuj(); }}))));
+  if(planWidok==="karty"){ t.append(g.plan.length?siatka(g.plan):el("div",{class:"pusto"}, el("b",{text:"Pusty plan"}), "Zatwierdź coś w zakładce „Akceptacja”.")); return; }
+  const sloty=slotyPrzyszle(21), posty21=aktywne().filter(p=>p.d.data_publikacji.slice(0,10)<=isoDnia(new Date(Date.now()+21*864e5)));
+  const dni=[...new Set([...sloty.map(s=>s.slice(0,10)), ...posty21.map(p=>p.d.data_publikacji.slice(0,10))])].sort();
+  const wolne=wolneSloty().filter(s=>sloty.includes(s)).length;
+  t.append(el("div",{class:"kafle"},
+    el("div",{class:"kafel"}, el("b",{text:String(g.plan.length)}), el("span",{text:"zaplanowanych"})),
+    el("div",{class:"kafel"}, el("b",{text:String(g.akceptacja.length)}), el("span",{text:"czeka na decyzję"})),
+    el("div",{class:"kafel"}, el("b",{text:String(wolne)}), el("span",{text:"wolnych slotów (3 tyg.)"}))));
+  if(!dni.length){ t.append(el("div",{class:"pusto"}, el("b",{text:"Brak slotów"}), "Sloty publikacji ustawia autopilot w ustawieniach.")); return; }
+  for(const dz of dni){
+    const d=new Date(dz+"T12:00"); const dziś=dz===teraz().slice(0,10);
+    t.append(el("div",{class:"sekcja",text:(dziś?"Dziś · ":"")+`${DNI_PELNE[d.getDay()]} ${d.getDate()}.${p2(d.getMonth()+1)}`}));
+    const wDniu=posty21.filter(p=>p.d.data_publikacji.startsWith(dz));
+    const godziny=[...new Set([...sloty.filter(s=>s.startsWith(dz)), ...wDniu.map(p=>p.d.data_publikacji.slice(0,16))])].sort();
+    for(const iso of godziny){
+      const tu=wDniu.filter(p=>p.d.data_publikacji.slice(0,16)===iso);
+      if(tu.length) tu.forEach(p=>t.append(wierszPosta(p)));
+      else t.append(el("button",{class:"slot wolny",type:"button",onclick:()=>wybierzDoSlotu(iso)}, el("span",{class:"godz",text:iso.slice(11,16)}), el("span",{class:"slot-t"}, el("b",{text:"Wolny slot"}), el("span",{class:"drobne",text:"Kliknij, by wstawić post"}))));
+    }
+  }
+}
+function wybierzDoSlotu(iso){
+  const o=$("#okno"), t=$("#o-tresc"), pr=$("#o-przyciski");
+  $("#o-tytul").textContent="Wolny slot · "+kiedy(iso); t.replaceChildren(); pr.replaceChildren();
+  const kand=posty.filter(p=>["gotowy","zaplanowany","blad","wstrzymany"].includes(p.d.status)).sort((a,b)=>(a.d.data_publikacji||"").localeCompare(b.d.data_publikacji||""));
+  if(!kand.length) t.append(el("div",{class:"pusto"}, el("b",{text:"Brak postów do wstawienia"}), "Zleć nowy post w zakładce „Wrzuć”."));
+  t.append(el("p",{class:"drobne",text:"Wybierz post — przeniosę go na ten termin (status się nie zmienia)."}));
+  for(const p of kand) t.append(wierszPosta(p));
+  t.querySelectorAll(".slot").forEach((b,i)=>b.onclick=async()=>{ const p=kand[i];
+    try{ await zapiszPost(p,"Przeniesiono na "+kiedy(iso), nd=>{ nd.data_publikacji=iso; }); o.close(); rysuj(); toast("Przeniesiono na "+kiedy(iso)+" ✓"); }catch(e){ toast("Nie udało się: "+e.message,6000); } });
+  pr.append(el("button",{class:"btn cichy",type:"button",text:"Anuluj",onclick:()=>o.close()}));
+  o.showModal();
+}
+
+/* ───────── wyniki, ranking, inspiracje ───────── */
+const reakcje=p=>{ const s=p.d.statystyki||{}; let a=0,k=0; for(const pl of ["instagram","facebook"]){ a+=(s[pl]||{}).polubienia||0; k+=(s[pl]||{}).komentarze||0; } return {a,k,suma:a+k}; };
+function rysujWyniki(t,g){
+  t.append(el("h1",{class:"tytul",text:"Wyniki"}), el("p",{class:"podtytul",text:"Polubienia i komentarze odświeżane raz dziennie"}));
+  const op=g.opublikowane, sum=op.reduce((x,p)=>{ const r=reakcje(p); x.a+=r.a; x.k+=r.k; return x; },{a:0,k:0});
+  t.append(el("div",{class:"kafle"},
+    el("div",{class:"kafel"}, el("b",{text:String(op.length)}), el("span",{text:"opublikowanych"})),
+    el("div",{class:"kafel"}, el("b",{text:String(sum.a)}), el("span",{text:"polubień"})),
+    el("div",{class:"kafel"}, el("b",{text:String(sum.k)}), el("span",{text:"komentarzy"}))));
+  if(op.length){
+    // wykres w czasie
+    const chron=[...op].sort((a,b)=>(a.d.data_publikacji||"").localeCompare(b.d.data_publikacji||"")).slice(-12);
+    const maks=Math.max(1,...chron.map(p=>reakcje(p).suma)); const W=Math.max(320,chron.length*56), H=170, bw=30;
+    const ns="http://www.w3.org/2000/svg", svg=document.createElementNS(ns,"svg"); svg.setAttribute("viewBox",`0 0 ${W} ${H+46}`); svg.setAttribute("class","wykres");
+    chron.forEach((p,i)=>{ const r=reakcje(p), x=14+i*((W-28)/chron.length)+((W-28)/chron.length-bw)/2;
+      const hA=r.a/maks*H, hK=r.k/maks*H;
+      const ra=document.createElementNS(ns,"rect"); ra.setAttribute("x",x); ra.setAttribute("y",H-hA-hK+20); ra.setAttribute("width",bw); ra.setAttribute("height",Math.max(hA,1)); ra.setAttribute("rx",6); ra.setAttribute("class","s-a");
+      const rk=document.createElementNS(ns,"rect"); rk.setAttribute("x",x); rk.setAttribute("y",H-hK+20); rk.setAttribute("width",bw); rk.setAttribute("height",hK); rk.setAttribute("class","s-k");
+      const tx=document.createElementNS(ns,"text"); tx.setAttribute("x",x+bw/2); tx.setAttribute("y",H+38); tx.setAttribute("text-anchor","middle"); tx.textContent=(p.d.data_publikacji||"").slice(8,10)+"."+(p.d.data_publikacji||"").slice(5,7);
+      const lb=document.createElementNS(ns,"text"); lb.setAttribute("x",x+bw/2); lb.setAttribute("y",H-hA-hK+14); lb.setAttribute("text-anchor","middle"); lb.setAttribute("class","wartosc"); lb.textContent=String(r.suma);
+      const ti=document.createElementNS(ns,"title"); ti.textContent=`${p.d.tytul}: ♥ ${r.a}, 💬 ${r.k}`;
+      const gr=document.createElementNS(ns,"g"); gr.append(ti,ra,rk,tx,lb); svg.append(gr); });
+    t.append(el("div",{class:"sekcja",text:"Reakcje w czasie"}), el("div",{class:"panel wykres-box"}, svg, el("div",{class:"legenda"}, el("span",{class:"l-a",text:"polubienia"}), el("span",{class:"l-k",text:"komentarze"}))));
+    // formaty
+    const typy={}; op.forEach(p=>{ const k=p.d.typ||"inne"; (typy[k]=typy[k]||[]).push(reakcje(p).suma); });
+    const sr=Object.entries(typy).map(([k,v])=>[k, v.reduce((a,b)=>a+b,0)/v.length, v.length]).sort((a,b)=>b[1]-a[1]); const mx=Math.max(1,...sr.map(x=>x[1]));
+    t.append(el("div",{class:"sekcja",text:"Który format działa"}), el("div",{class:"panel"}, ...sr.map(([k,v,n])=>el("div",{class:"pasek-w"}, el("span",{text:`${(TYP[k]||k).toLowerCase()} (${n})`}), el("div",{class:"pasek-t"}, el("i",{style:`width:${v/mx*100}%`})), el("b",{text:v.toFixed(0)})))));
+    // ranking
+    const rank=[...op].sort((a,b)=>reakcje(b).suma-reakcje(a).suma).slice(0,10);
+    t.append(el("div",{class:"sekcja",text:"Ranking postów"}));
+    rank.forEach((p,i)=>{ const r=reakcje(p); t.append(wierszPosta(p, el("span",{class:"liczby"}, el("span",{}, "♥ ", el("b",{text:String(r.a)})), el("span",{}, "💬 ", el("b",{text:String(r.k)}))))); t.lastChild.querySelector(".godz").textContent="#"+(i+1); });
+  } else t.append(el("div",{class:"pusto",style:"margin-top:14px"}, el("b",{text:"Jeszcze nic"}), "Wykresy i ranking pojawią się po pierwszych publikacjach."));
+  rysujInspiracje(t);
+}
+function rysujInspiracje(t){
+  t.append(el("div",{class:"sekcja",text:"Inspiracje — czego uczymy się od innych"}));
+  const r=raport?raport.d:null;
+  const box=el("div",{class:"panel"});
+  if(!r||!r.aktualizacja){ box.append(el("p",{class:"drobne",style:"margin:0",text:(r&&r.uwaga)||"Raport pojawi się po pierwszym przeglądzie (autopilot robi go co niedzielę)."})); }
+  else {
+    box.append(el("div",{class:"drobne",text:"Przegląd z "+kiedy(r.aktualizacja)}));
+    if(r.wnioski&&r.wnioski.length) box.append(el("ul",{class:"lista"}, ...r.wnioski.map(w=>el("li",{text:w}))));
+  }
+  t.append(box);
+  if(r&&r.przyklady&&r.przyklady.length){
+    t.append(el("div",{class:"sekcja",text:"Najlepsze przykłady"}));
+    for(const x of r.przyklady){ t.append(el("div",{class:"wpis"},
+      el("div",{class:"meta"}, el("b",{text:x.konto||""}), x.format?el("span",{class:"chip",text:x.format}):null, x.reakcje?el("span",{text:x.reakcje}):null),
+      el("p",{text:x.opis||""}), x.dlaczego_dziala?el("p",{class:"drobne",text:"Dlaczego działa: "+x.dlaczego_dziala}):null,
+      x.link&&/^https:\/\//.test(x.link)?el("a",{class:"link",href:x.link,target:"_blank",rel:"noopener",text:"Zobacz →"}):null)); }
+  }
+  if(r&&r.pomysly&&r.pomysly.length) t.append(el("div",{class:"sekcja",text:"Pomysły dla Nas"}), el("div",{class:"panel"}, el("ul",{class:"lista"}, ...r.pomysly.map(w=>el("li",{text:w})))));
+  // obserwowane konta
+  t.append(el("div",{class:"sekcja",text:"Obserwowane konta"}));
+  const lista=konta?konta.d:[]; const chipy=el("div",{class:"chipy"});
+  lista.forEach((k,i)=>chipy.append(el("span",{class:"chip-k"}, el("span",{text:`${k.konto}${k.platforma&&k.platforma!=="instagram"?" ("+k.platforma+")":""}`}), el("button",{type:"button","aria-label":"Usuń",text:"✕",onclick:async()=>{
+    const nowa=lista.filter((_,j)=>j!==i); try{ konta.sha=await zapiszJson("inspiracje/konta.json",nowa,konta.sha,"aplikacja: usunięto obserwowane konto"); konta.d=nowa; rysuj(); }catch(e){ toast("Nie udało się: "+e.message,6000); } }}))));
+  const wej=el("input",{type:"text",autocapitalize:"off",placeholder:"@konto albo link do profilu"});
+  const pl=el("select",{style:"max-width:140px"}, ...[["instagram","Instagram"],["facebook","Facebook"],["tiktok","TikTok"]].map(([k,v])=>el("option",{value:k,text:v})));
+  const dodaj=el("button",{class:"btn glowny",type:"button",text:"Dodaj",style:"flex:0 0 auto"});
+  dodaj.onclick=async()=>{ const v=wej.value.trim(); if(!v) return; const nowa=[...lista,{konto:v,platforma:pl.value,dodano:teraz()}];
+    try{ if(konta) konta.sha=await zapiszJson("inspiracje/konta.json",nowa,konta.sha,"aplikacja: nowe obserwowane konto"); else { const sha=await zapiszJson("inspiracje/konta.json",nowa,null,"aplikacja: obserwowane konta"); konta={sha,d:nowa}; }
+      konta.d=nowa; toast("Dodano ✓ Uwzględnię je w niedzielnym przeglądzie."); rysuj(); }catch(e){ toast("Nie udało się: "+e.message,6000); } };
+  t.append(el("div",{class:"panel"}, lista.length?chipy:el("p",{class:"drobne",style:"margin:0 0 10px",text:"Dodaj zespoły, DJ-ów i profile ślubne, od których chcesz się uczyć (najlepiej z dużymi zasięgami)."}),
+    el("div",{style:"display:flex;gap:8px;margin-top:10px"}, wej, pl), el("div",{style:"display:flex;margin-top:10px"}, dodaj)));
+}
+
+/* ───────── co nagrać, tematy ───────── */
+function rysujCoNagrac(t){
+  const uj=propozycje?propozycje.d.ujecia||[]:[];
+  t.append(el("p",{class:"drobne",style:"margin:0 2px 12px",text:"Lista ujęć, których brakuje do zaplanowanych tematów i które najlepiej działają. Autopilot ją aktualizuje — odhacz, co nagrałeś, i wrzuć materiał."}));
+  if(!uj.length){ t.append(el("div",{class:"pusto"}, el("b",{text:"Brak propozycji"}), "Autopilot doda je przy najbliższym uruchomieniu.")); return; }
+  const otwarte=uj.filter(u=>!u.zrobione), zrobione=uj.filter(u=>u.zrobione);
+  const wiersz=u=>{ const cb=el("input",{type:"checkbox",checked:!!u.zrobione});
+    cb.onchange=async()=>{ const nowa={...propozycje.d, ujecia:uj.map(x=>x.id===u.id?{...x,zrobione:cb.checked,zrobione_kiedy:cb.checked?teraz():null}:x)};
+      try{ propozycje.sha=await zapiszJson("autopilot/propozycje.json",nowa,propozycje.sha,"aplikacja: lista ujęć"); propozycje.d=nowa; rysuj(); }catch(e){ cb.checked=!cb.checked; toast("Nie udało się: "+e.message,6000); } };
+    return el("div",{class:"wpis ujecie"+(u.zrobione?" zrobione":"")}, el("label",{class:"przelacz",style:"margin:0;align-items:flex-start"}, cb, el("span",{}, el("b",{text:u.tekst}), u.dlaczego?el("span",{class:"drobne",style:"display:block;margin-top:3px",text:u.dlaczego}):null)),
+      !u.zrobione?el("button",{class:"btn",type:"button",style:"margin-top:10px;width:100%;min-height:40px;padding:8px",text:"Mam to nagrane → wrzuć",onclick:()=>{ window.__notatka="Ujęcie z listy: "+u.tekst; podzakladka="materialy"; rysuj(); }}):null); };
+  otwarte.forEach(u=>t.append(wiersz(u)));
+  if(zrobione.length) t.append(el("div",{class:"sekcja",text:`Nagrane (${zrobione.length})`}), ...zrobione.map(wiersz));
+}
+function rysujTematy(t){
+  const tekst=tematy?tematy.d:""; const linie=tekst.split("\n");
+  const pozycje=linie.map((l,i)=>({i, m:l.match(/^- \[( |x)\] (.*)$/)})).filter(x=>x.m).map(x=>({i:x.i, zrobiony:x.m[1]==="x", tekst:x.m[2]}));
+  const wej=el("textarea",{placeholder:"Np. „Jak wygląda próba przed weselem” albo „Najczęstsze pytania par o repertuar”.",style:"min-height:80px"});
+  const dodaj=el("button",{class:"btn glowny",type:"button",text:"Dodaj temat"});
+  dodaj.onclick=async()=>{ const v=wej.value.trim().replace(/\n+/g," "); if(!v) return;
+    let nowy; const ost=pozycje.filter(p=>!p.zrobiony).pop()||pozycje[pozycje.length-1];
+    const wpis=`- [ ] ${v} — od Piotra ${teraz().slice(0,10)}`;
+    if(ost){ const l=[...linie]; l.splice(ost.i+1,0,wpis); nowy=l.join("\n"); } else nowy=(tekst?tekst.replace(/\s*$/,"\n"):"# Bank tematów\n\n## Do zrobienia\n")+wpis+"\n";
+    try{ const r=await zapiszPlik("autopilot/tematy.md",nowy,tematy?tematy.sha:null,"aplikacja: nowy temat"); tematy={sha:r.content.sha,d:nowy}; toast("Temat dodany ✓"); rysuj(); }catch(e){ toast("Nie udało się: "+e.message,6000); } };
+  t.append(el("div",{class:"panel"}, el("label",{class:"pole",style:"margin-top:0",text:"Twój pomysł na temat"}), wej, el("div",{style:"display:flex;margin-top:12px"}, dodaj)));
+  const otw=pozycje.filter(p=>!p.zrobiony), zr=pozycje.filter(p=>p.zrobiony);
+  t.append(el("div",{class:"sekcja",text:`Do zrobienia (${otw.length})`}));
+  otw.forEach(p=>t.append(el("div",{class:"wpis"}, el("p",{style:"margin:0",text:p.tekst}))));
+  if(zr.length) t.append(el("div",{class:"sekcja",text:`Zrobione (${zr.length})`}), ...zr.map(p=>el("div",{class:"wpis zrobione"}, el("p",{style:"margin:0",text:p.tekst}))));
+}
+
+/* ───────── podgląd jak na Instagramie ───────── */
+function tekstZHashtagami(tekst){
+  const w=el("span"); for(const cz of tekst.split(/(#[\p{L}\p{N}_]+|@[\w.]+)/u)){ if(!cz) continue; w.append(/^[#@]/.test(cz)?el("span",{class:"ig-tag",text:cz}):document.createTextNode(cz)); } return w;
+}
+function podgladIG(p, opis){
+  const d=p.d, uchwyt=(ustawienia.profil||"").replace(/^@/,"")||(profil()==="dj"?"dj_piotrberesinski":"granieweselne.pl");
+  const media=el("div",{class:"ig-media"}); const pierwszy=(d.media||[])[0];
+  const okl=d.typ==="rolka"?(d.okladka||pierwszy):pierwszy;
+  if(okl) plikBlob(`posty/${p.folder}/${okl}`).then(u=>{ if(/\.(mp4|mov)$/i.test(okl)) media.append(el("video",{src:u,muted:true,playsinline:true,autoplay:true,loop:true})); else media.style.backgroundImage=`url("${u}")`; }).catch(()=>{});
+  if(d.typ==="rolka") media.append(el("span",{class:"ig-reel",text:"▶ Rolka"}));
+  if((d.media||[]).length>1) media.append(el("span",{class:"ig-licz",text:`1/${d.media.length}`}));
+  const linie=opis.split("\n"); const krotki=opis.length>125||linie.length>2;
+  const tresc=el("div",{class:"ig-opis"}, el("b",{text:uchwyt+" "}), tekstZHashtagami(krotki?linie.slice(0,2).join(" ").slice(0,125):opis));
+  if(krotki){ const wiecej=el("button",{type:"button",class:"ig-wiecej",text:"… więcej"}); wiecej.onclick=()=>{ tresc.replaceChildren(el("b",{text:uchwyt+" "}), tekstZHashtagami(opis)); tresc.style.whiteSpace="pre-wrap"; }; tresc.append(wiecej); }
+  return el("div",{class:"ig"},
+    el("div",{class:"ig-g"}, el("i",{text:PROFILE[profil()].znak}), el("b",{text:uchwyt}), el("span",{text:"•••"})),
+    media, el("div",{class:"ig-ikony",text:"♡   💬   ➤"}), tresc, el("div",{class:"ig-czas",text:(d.data_publikacji?kiedy(d.data_publikacji):"").toUpperCase()}));
+}
+async function wariantyHaka(p){
+  if(!p.pliki.includes(`posty/${p.folder}/OPIS.txt`)) return [];
+  try{ const t=(await plikTekst(`posty/${p.folder}/OPIS.txt`)).tekst.split("\n"); const i=t.findIndex(l=>/^HAK/i.test(l.trim())); if(i<0) return [];
+    const w=[]; for(const l of t.slice(i+1)){ const m=l.match(/^\s*[•\-*]\s+(.*)$/); if(m) w.push(m[1].trim()); else if(l.trim()===""||l.startsWith("=====")) break; } return w; }catch(e){ return []; }
 }
 
 /* ───────── okno posta ───────── */
@@ -369,8 +587,18 @@ async function otworz(p){
   const pIg=el("textarea",{disabled:!edytowalny}); pIg.value=(d.opisy||{}).instagram||"";
   const pFb=el("textarea",{disabled:!edytowalny}); pFb.value=(d.opisy||{}).facebook||"";
   t.append(el("label",{class:"pole",text:"Termin publikacji"}), pData);
-  if(edytowalny&&slotyTekst) t.append(el("div",{class:"drobne",style:"margin:6px 2px 0",text:"Sloty: "+slotyTekst}));
+  if(edytowalny){ const ws=wolneSloty(); if(ws.length){ const sel=el("select",{}, el("option",{value:"",text:"Przenieś na wolny slot…"}), ...ws.slice(0,12).map(x=>el("option",{value:x,text:kiedy(x)})));
+    sel.onchange=()=>{ if(sel.value) pData.value=sel.value; }; t.append(el("div",{style:"margin-top:8px"},sel)); } }
+  const hakBox=el("div",{class:"chipy"}); t.append(hakBox);
+  if(edytowalny) wariantyHaka(p).then(w=>{ if(!w.length) return; hakBox.before(el("label",{class:"pole",text:"Wariant haka (pierwsza linijka opisu)"}));
+    w.forEach(v=>hakBox.append(el("button",{type:"button",class:"chip-h",text:v,onclick:()=>{ const zm=x=>{ const l=x.split("\n"); l[0]=v; return l.join("\n"); }; pIg.value=zm(pIg.value); pFb.value=zm(pFb.value); toast("Hak podmieniony — zapisz zmiany"); }}))); });
   t.append(el("label",{class:"pole",text:"Opis na Instagram"}), pIg, el("label",{class:"pole",text:"Opis na Facebook"}), pFb);
+  // przełącznik: szczegóły / podgląd jak na Instagramie
+  const det=el("div"); det.append(...t.childNodes); const igBox=el("div",{hidden:true});
+  const seg=el("div",{class:"segment zakladki2",style:"margin-top:0"});
+  const pokaz=w=>{ seg.querySelectorAll("button").forEach(b=>b.classList.toggle("akt",b.dataset.w===w)); det.hidden=w!=="det"; igBox.hidden=w!=="ig"; if(w==="ig") igBox.replaceChildren(podgladIG(p,pIg.value)); };
+  seg.append(el("button",{type:"button","data-w":"det",class:"akt",text:"Szczegóły",onclick:()=>pokaz("det")}), el("button",{type:"button","data-w":"ig",text:"Podgląd jak na IG",onclick:()=>pokaz("ig")}));
+  t.append(seg, det, igBox);
 
   const zmiany=()=>{ const n={}; if(pData.value&&pData.value!==(d.data_publikacji||"").slice(0,16)) n.data_publikacji=pData.value;
     if(pIg.value!==((d.opisy||{}).instagram||"")||pFb.value!==((d.opisy||{}).facebook||"")) n.opisy={...(d.opisy||{}),instagram:pIg.value.trim(),facebook:pFb.value.trim()}; return n; };
@@ -392,6 +620,11 @@ async function otworz(p){
   const publikujTeraz=()=>{ if(!confirm("Opublikować teraz na Instagramie i Facebooku?")) return;
     akcja("Publikacja zlecona", nd=>{ zatwierdz(nd); nd.data_publikacji=teraz(); },
       async()=>{ try{ await gh(`${repo()}/actions/workflows/publikuj.yml/dispatches`,{method:"POST",body:{ref:"main"}}); setTimeout(()=>toast("Publikuję — post pojawi się za 2–5 min.",6000),800);}catch(e){ setTimeout(()=>toast("Zapisane; publikator ruszy w ciągu 30 min",7000),800);} }); };
+  const popraw=async()=>{ const u=prompt("Co poprawić? Przygotuję nową wersję posta."); if(!u||!u.trim()) return; przyciski.forEach(b=>b.disabled=true);
+    try{ const sw=await plikTekst(p.sciezka); const nd=JSON.parse(sw.tekst); nd.status="odrzucony"; nd.uwaga_piotra=u.trim(); nd.poprawka_zlecona=teraz();
+      const stamp=teraz().replace("T","_").replace(":","");
+      await wyslijCommit([{sciezka:p.sciezka, tekst:JSON.stringify(nd,null,2)+"\n"}, {sciezka:`zlecenia/${stamp}_poprawka/zlecenie.json`, tekst:JSON.stringify({utworzono:teraz(), rodzaj:"poprawka", post:p.folder, pomysl:u.trim(), termin:(nd.data_publikacji||"").slice(0,10)||null, pliki:[], status:"nowe"},null,2)+"\n"}], `aplikacja: poprawka — ${p.folder}`);
+      o.close(); toast("Poprawka zlecona ✓ Nowa wersja pojawi się w „Akceptacja”.",5000); await laduj(); }catch(e){ toast("Nie udało się: "+e.message,6000); przyciski.forEach(b=>b.disabled=false); } };
   const odrzuc=()=>{ const u=prompt("Co poprawić / dlaczego odrzucasz? (opcjonalnie)"); if(u===null) return; akcja("Odrzucono", nd=>{ nd.status="odrzucony"; if(u) nd.uwaga_piotra=u; }); };
   const st=d.status;
   if(d.publikacja==="reczna" && edytowalny){
@@ -399,16 +632,16 @@ async function otworz(p){
     btn("Zapisz","",()=>akcja("Zapisano", ()=>{})); btn("Odrzuć","cichy",odrzuc);
   } else if(st==="gotowy"){
     btn("Zatwierdź","glowny",()=>akcja("Zatwierdzono", zatwierdz));
-    btn("Opublikuj teraz","",publikujTeraz); btn("Zapisz","",()=>akcja("Zapisano", ()=>{})); btn("Odrzuć","cichy",odrzuc);
+    btn("Opublikuj teraz","",publikujTeraz); btn("Zapisz","",()=>akcja("Zapisano", ()=>{})); btn("Popraw","",popraw); btn("Odrzuć","cichy",odrzuc);
   } else if(st==="zaplanowany"){
-    btn("Opublikuj teraz","glowny",publikujTeraz); btn("Zapisz","",()=>akcja("Zapisano", ()=>{}));
+    btn("Opublikuj teraz","glowny",publikujTeraz); btn("Zapisz","",()=>akcja("Zapisano", ()=>{})); btn("Popraw","",popraw);
     btn("Wstrzymaj","cichy",()=>akcja("Cofnięto do akceptacji", nd=>{ nd.status="gotowy"; delete nd.zatwierdzono; delete nd.zatwierdzono_w; }));
   } else if(st==="blad"||st==="wstrzymany"){
     btn("Zaplanuj ponownie","glowny",()=>{ if(!pData.value||pData.value<=teraz()){ toast("Ustaw termin w przyszłości albo użyj „Opublikuj teraz”."); return; } akcja("Zaplanowano ponownie", zatwierdz); });
     btn("Opublikuj teraz","",publikujTeraz);
     btn("Cofnij do akceptacji","cichy",()=>akcja("Cofnięto do akceptacji", nd=>{ nd.status="gotowy"; delete nd.zatwierdzono; }));
   } else if(st==="odrzucony"){
-    btn("Przywróć do akceptacji","",()=>akcja("Przywrócono", nd=>{ nd.status="gotowy"; }));
+    btn("Przywróć do akceptacji","",()=>akcja("Przywrócono", nd=>{ nd.status="gotowy"; })); btn("Popraw","glowny",popraw);
   }
   o.showModal(); t.scrollTop=0;
 }
@@ -417,11 +650,13 @@ async function otworz(p){
 const RODZAJ={rolka:"Rolka",karuzela:"Karuzela",post:"Post ze zdjęciem",inne:"Inne"};
 const ZSTATUS={nowe:"Nowe",realizacja:"W realizacji",zrobione:"Zrobione"};
 function rysujDodaj(t){
-  t.append(el("h1",{class:"tytul",text:"Wrzuć"}), el("p",{class:"podtytul",text:"Materiały z imprez i zlecenia nowych postów"}));
-  const seg=el("div",{class:"segment zakladki2"}, ...[["materialy","Materiały"],["zlecenie","Zleć post"],["historia","Historia"]].map(([k,v])=>el("button",{type:"button",class:podzakladka===k?"akt":"",text:v,onclick:()=>{ podzakladka=k; rysuj(); }})));
+  t.append(el("h1",{class:"tytul",text:"Wrzuć"}), el("p",{class:"podtytul",text:"Materiały z imprez, pomysły i zlecenia"}));
+  const seg=el("div",{class:"segment zakladki2"}, ...[["materialy","Materiały"],["nagrac","Co nagrać"],["zlecenie","Zleć post"],["tematy","Tematy"],["historia","Historia"]].map(([k,v])=>el("button",{type:"button",class:podzakladka===k?"akt":"",text:v,onclick:()=>{ podzakladka=k; rysuj(); }})));
   t.append(seg);
   if(podzakladka==="materialy") return formularzMaterialow(t);
   if(podzakladka==="zlecenie") return formularzZlecenia(t);
+  if(podzakladka==="nagrac") return rysujCoNagrac(t);
+  if(podzakladka==="tematy") return rysujTematy(t);
   rysujHistorie(t);
 }
 function strefaPlikow(onZmiana){
@@ -448,6 +683,7 @@ function formularzMaterialow(t){
   const nazwa=el("input",{type:"text",placeholder:"np. Wesele Kozienice"});
   const data=el("input",{type:"date",value:teraz().slice(0,10)});
   const notatka=el("textarea",{placeholder:"Np. najlepszy moment ok. 1:20, nie pokazywać dzieci, para zgodziła się na publikację.",style:"min-height:96px"});
+  if(window.__notatka){ notatka.value=window.__notatka; window.__notatka=null; }
   const zrob=el("input",{type:"checkbox",checked:true});
   const pomysl=el("textarea",{placeholder:"Pomysł na post (opcjonalnie): np. rolka z pierwszego tańca w dymie.",style:"min-height:80px"});
   const postep=el("div",{class:"postep",hidden:true}, el("i"));
