@@ -244,7 +244,7 @@ const repo = () => `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent
 function rysujProfil(){
   const p=profil(); document.body.dataset.profil=p;
   $("#logo-znak").textContent=PROFILE[p].znak; $("#logo-nazwa").textContent=PROFILE[p].nazwa;
-  const seg=$("#profile"); seg.hidden=!(cfg&&cfg.repoDj);
+  const seg=$("#profile"); seg.hidden=!cfg;
   seg.querySelectorAll("button").forEach(b=>b.classList.toggle("akt", b.dataset.p===p));
 }
 
@@ -315,7 +315,8 @@ async function laduj(){
     tematy=tm; propozycje=pr; konta=ko; raport=ra;
     rysuj();
   }catch(e){
-    $("#tresc").replaceChildren(el("div",{class:"pusto"}, el("b",{text:"Brak połączenia z chmurą"}), e.message, el("div",{style:"margin-top:16px;display:flex"}, el("button",{class:"btn glowny",type:"button",text:"Ustawienia połączenia",onclick:pokazKonfig}))));
+    $("#tresc").replaceChildren(el("div",{class:"pusto"}, el("b",{text:"Brak połączenia z chmurą"+(profil()==="dj"?" (profil DJ)":"")}), e.message,
+      el("div",{style:"margin-top:16px;display:flex;gap:8px"}, el("button",{class:"btn glowny",type:"button",text:"Ustawienia połączenia",onclick:pokazKonfig}), profil()==="dj"?el("button",{class:"btn",type:"button",text:"Wróć do Zespołu",onclick:()=>przelaczProfil("zespol")}):null)));
   }finally{ o.classList.remove("kreci"); }
 }
 
@@ -756,7 +757,7 @@ function rysujHistorie(t){
 function pokazKonfig(){
   const owner=el("input",{type:"text",autocapitalize:"off",autocomplete:"username",value:cfg?.owner||"",placeholder:"beres94"});
   const repoI=el("input",{type:"text",autocapitalize:"off",value:cfg?.repo||"granieweselne-dane"});
-  const repoDj=el("input",{type:"text",autocapitalize:"off",value:cfg?.repoDj||"",placeholder:"np. dj-dane (gdy będzie podłączony)"});
+  const repoDj=el("input",{type:"text",autocapitalize:"off",value:cfg?cfg.repoDj||"":"dj-dane",placeholder:"dj-dane"});
   const token=el("input",{type:"password",autocomplete:"off",placeholder:cfg?.token?"(zapisany — zostaw puste)":"github_pat_…"});
   const zapisz=el("button",{class:"btn glowny",type:"button",text:"Połącz"});
   zapisz.onclick=async()=>{
@@ -772,16 +773,29 @@ function pokazKonfig(){
     el("div",{class:"panel"},
       el("label",{class:"pole",style:"margin-top:0",text:"Login GitHub"}), owner,
       el("label",{class:"pole",text:"Repozytorium zespołu"}), repoI,
-      el("label",{class:"pole",text:"Repozytorium DJ-a (opcjonalnie)"}), repoDj,
+      el("label",{class:"pole",text:"Repozytorium DJ-a"}), repoDj,
       el("label",{class:"pole",text:"Klucz dostępu (fine-grained token)"}), token,
       el("div",{style:"margin-top:18px;display:flex;gap:8px"}, zapisz, cfg?el("button",{class:"btn cichy",type:"button",text:"Anuluj",onclick:()=>laduj()}):null)),
-    el("p",{class:"drobne",style:"margin:16px 4px"}, "Na iPhonie: w Safari Udostępnij → „Do ekranu początkowego”, żeby mieć ikonę jak w zwykłej aplikacji."),
+    el("p",{class:"drobne",style:"margin:16px 4px 4px"}, "Wersja aplikacji: 2026-12-05 c"),
+    el("p",{class:"drobne",style:"margin:4px 4px 16px"}, "Na iPhonie: w Safari Udostępnij → „Do ekranu początkowego”, żeby mieć ikonę jak w zwykłej aplikacji."),
     cfg?el("button",{class:"btn cichy",type:"button",style:"width:100%",text:"Wyloguj z tego urządzenia",onclick:()=>{ try{localStorage.removeItem(KLUCZ);}catch(e){} cfg=null; posty=[]; pokazKonfig(); }}):null));
 }
 
 /* ───────── start ───────── */
 document.querySelectorAll("#nawigacja button").forEach(b=>b.onclick=()=>{ zakladka=b.dataset.z; if(cfg) rysuj(); window.scrollTo({top:0}); });
-document.querySelectorAll("#profile button").forEach(b=>b.onclick=()=>{ if(!cfg||b.dataset.p===profil()) return; zapiszCfg({...cfg, profil:b.dataset.p}); blobCache.clear(); posty=[]; zlecenia=[]; materialy=[]; odebrane={}; laduj(); });
+async function przelaczProfil(nowy){
+  if(!cfg||nowy===profil()) return;
+  let c={...cfg, profil:nowy};
+  if(nowy==="dj"&&!c.repoDj){            // pierwszy raz na tym urządzeniu — podłącz repozytorium DJ-a
+    const nazwa=prompt("Repozytorium DJ-a na GitHubie:", "dj-dane"); if(!nazwa||!nazwa.trim()) return;
+    c.repoDj=nazwa.trim();
+    const stary=cfg; cfg=c;
+    try{ await gh(repo()); }catch(e){ cfg=stary; rysujProfil(); toast("Nie mogę otworzyć repozytorium DJ-a: "+e.message+". Sprawdź, czy klucz GitHub obejmuje „"+c.repoDj+"”.",9000); return; }
+  }
+  zapiszCfg(c); blobCache.clear(); posty=[]; zlecenia=[]; materialy=[]; odebrane={};
+  toast(nowy==="dj"?"Profil: DJ":"Profil: Zespół"); laduj();
+}
+document.querySelectorAll("#profile button").forEach(b=>b.addEventListener("click",()=>przelaczProfil(b.dataset.p)));
 $("#odswiez").onclick=()=>{ blobCache.clear(); laduj(); };
 $("#ustawienia").onclick=pokazKonfig;
 $("#o-zamknij").onclick=()=>$("#okno").close();
