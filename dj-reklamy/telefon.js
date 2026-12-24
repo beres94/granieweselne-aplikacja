@@ -195,29 +195,74 @@ ustaw = async () => {
    <section class="karta"><h2>Połączenie</h2><p>Konto reklamowe: <b>${esc(S.konto_nazwa)}</b>. Widać tu tylko reklamy DJ-a.</p><div class="rzad"><button class="btn dr" id="zablokuj">Zablokuj teraz</button><button class="btn dr" id="odlacz">Odłącz ten telefon</button></div></section>`;
   $('#bezp').onsubmit = async e => { e.preventDefault(); try { await api('ustawienia', Object.fromEntries(new FormData(e.target))); info('Zapisano.'); await odnow(); } catch (x) { $('.blad', e.target).textContent = x.message; } };
   $('#zablokuj').onclick = zablokuj;
-  $('#odlacz').onclick = () => okno('<h2>Odłączyć ten telefon?</h2><p>Klucz i wpisane tu rezerwacje znikną z telefonu. Działające reklamy <b>będą dalej wydawać pieniądze</b>.</p>', 'Odłącz', async () => { Object.keys(localStorage).filter(k => k.startsWith('dj-reklamy-')).forEach(k => localStorage.removeItem(k)); zablokuj(); });
+  $('#odlacz').onclick = () => okno('<h2>Odłączyć ten telefon?</h2><p>Klucz i wpisane tu rezerwacje znikną z tej aplikacji. Usuń też ikonę z ekranu początkowego. Działające reklamy <b>będą dalej wydawać pieniądze</b>.</p>', 'Odłącz', async () => { Object.keys(localStorage).filter(k => k.startsWith('dj-reklamy-') && k !== 'dj-reklamy-ikona').forEach(k => localStorage.removeItem(k)); zablokuj(); });
 };
 function zablokuj() { POL = null; dane = null; F = null; ++nr; if ($('#okno').open) $('#okno').close(); $('#menu').hidden = true; brama(); }
+/* Na iPhonie ikona z ekranu początkowego ma osobną pamięć niż Safari. Dlatego w Safari zaszyfrowany kod zostaje w adresie ekranu blokady: ikona dodana z tego ekranu ma go od razu. */
+const IKONA = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const DZIALY = ['#wyniki', '#nowa', '#finanse', '#ustawienia'];
+let dzial = '#wyniki';
+const kodZ = t => String(t).trim().replace(/^[^]*#k=/, '');
+const dobryKod = k => /^[\w-]{80,}$/.test(k);
+function przyjmij(t) { const k = kodZ(t); if (!dobryKod(k)) return false; pamiec.zapisz('polaczenie', k); brama(); return true; }
+/* Skaner: wbudowany czytnik przeglądarki (Android, Chrome) albo jsQR (iPhone). */
+const czytnik = () => {
+  if ('BarcodeDetector' in window) { const d = new BarcodeDetector({formats: ['qr_code']}); return async v => (await d.detect(v))[0]?.rawValue; }
+  if (typeof jsQR !== 'function') return null;
+  const c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently: true});
+  return async v => { // środkowy kwadrat obrazu, tam gdzie ramka
+    const b = Math.min(v.videoWidth, v.videoHeight), r = Math.min(b, 900); c.width = c.height = r;
+    x.drawImage(v, (v.videoWidth - b) / 2, (v.videoHeight - b) / 2, b, b, 0, 0, r, r);
+    return jsQR(x.getImageData(0, 0, r, r).data, r, r, {inversionAttempts: 'dontInvert'})?.data;
+  };
+};
+let kamera = null;
+function wylaczKamere() { kamera?.getTracks().forEach(t => t.stop()); kamera = null; $('.skaner')?.remove(); }
+async function skanuj() {
+  const czytajKod = czytnik(), bl = $('.blad', T); bl.textContent = '';
+  let s;
+  try { s = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: {ideal: 1920}, height: {ideal: 1080}}, audio: false}); }
+  catch (e) { return bl.textContent = e.name === 'NotAllowedError' ? 'Aplikacja nie ma dostępu do aparatu. Zezwól na niego i spróbuj ponownie.' : 'Nie udało się włączyć aparatu.'; }
+  wylaczKamere(); kamera = s;
+  document.body.insertAdjacentHTML('beforeend', '<div class="skaner" role="dialog" aria-label="Skanowanie kodu"><video playsinline muted autoplay></video><i></i><p role="status">Skieruj aparat na kod na Macu</p><button class="btn" type="button">Anuluj</button></div>');
+  $('.skaner button').onclick = wylaczKamere;
+  const v = $('.skaner video'); v.srcObject = s; await v.play().catch(() => {});
+  while (kamera === s) {
+    let t; try { if (v.videoWidth) t = await czytajKod(v); } catch { /* następna klatka */ }
+    if (kamera !== s) return;
+    if (t) { if (dobryKod(kodZ(t))) { wylaczKamere(); przyjmij(t); return; } $('.skaner p').textContent = 'To inny kod QR. Potrzebny jest ten z panelu DJ Reklamy.'; }
+    await new Promise(r => setTimeout(r, 150));
+  }
+}
 function brama() {
-  const blob = pamiec.czytaj('polaczenie', '');
-  T.innerHTML = blob ? `<form class="karta brama"><h1>Odblokuj</h1><input type="text" name="u" autocomplete="username" value="DJ Reklamy" hidden><label class="p">Hasło ustawione na Macu<input type="password" name="h" autocomplete="current-password" required></label><p class="blad" role="alert"></p><button class="btn">Odblokuj</button><button type="button" class="btn dr" id="kopiuj">Kopiuj kod połączenia</button><p class="mgla">Kod przyda się, gdy dodasz aplikację do ekranu początkowego, a ona poprosi o połączenie. Bez hasła jest bezużyteczny.</p></form>`
-    : `<form class="karta brama"><h1>Połącz telefon</h1><ol class="kroki"><li>Na Macu otwórz DJ Reklamy, potem Ustawienia i „Połącz telefon”.</li><li>Ustaw hasło i zeskanuj kod aparatem w telefonie.</li></ol><label class="p">albo wklej kod połączenia<textarea name="kod" rows="3" autocapitalize="off" autocorrect="off" spellcheck="false" required></textarea></label><p class="blad" role="alert"></p><button class="btn">Dalej</button></form>`;
-  if (blob) $('#kopiuj').onclick = async () => { try { await navigator.clipboard.writeText(blob); info('Kod skopiowany.'); } catch { info('Nie udało się skopiować.'); } };
+  const blob = pamiec.czytaj('polaczenie', ''), skaner = !blob && !!czytnik() && !!navigator.mediaDevices;
+  if (DZIALY.includes(location.hash)) dzial = location.hash;
+  if (!IKONA) history.replaceState(null, '', blob ? '#k=' + blob : location.pathname);
+  T.innerHTML = blob ? `<form class="karta brama"><h1>Odblokuj</h1><input type="text" name="u" autocomplete="username" value="DJ Reklamy" hidden><label class="p">Hasło ustawione na Macu<input type="password" name="h" autocomplete="current-password" required></label><p class="blad" role="alert"></p><button class="btn">Odblokuj</button></form>
+    ${IKONA ? '' : `<section class="karta brama druga"><h2>Chcesz mieć ikonę na telefonie?</h2><p>Dodaj ją teraz, zanim się odblokujesz: „Udostępnij”, potem „Do ekranu początkowego”.</p><p class="mgla">Gdyby ikona prosiła o połączenie, skopiuj tu kod i wklej go w niej.</p><button type="button" class="btn dr" id="kopiuj">Kopiuj kod połączenia</button></section>`}`
+    : `<form class="karta brama"><h1>Połącz telefon</h1>${skaner ? '' : '<p>Kod skanujesz zwykłym <b>Aparatem</b> w telefonie, nie w tej aplikacji.</p>'}<ol class="kroki"><li>Na Macu otwórz DJ Reklamy, potem Ustawienia i „Połącz telefon”.</li><li>Ustaw hasło. Pojawi się kod QR.</li><li>${skaner ? 'Kliknij „Zeskanuj kod” i skieruj telefon na ekran Maca.' : IKONA ? 'Wyjdź do Aparatu, zeskanuj kod i otwórz link. Kliknij tam „Kopiuj kod połączenia”.</li><li>Wróć tutaj i kliknij „Wklej kod”.' : 'Zeskanuj kod Aparatem i otwórz link.'}</li></ol>${skaner ? '<button type="button" class="btn" id="skanuj">Zeskanuj kod</button>' : ''}<button type="button" class="btn${skaner ? ' dr' : ''}" id="wklej">Wklej kod</button><details><summary>Wklej ręcznie</summary><label class="p">Kod połączenia<textarea name="kod" rows="3" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label><button class="btn dr">Dalej</button></details><p class="blad" role="alert"></p></form>`;
+  if ($('#kopiuj')) $('#kopiuj').onclick = async () => { try { await navigator.clipboard.writeText(blob); info('Kod skopiowany.'); } catch { info('Nie udało się skopiować.'); } };
+  if ($('#skanuj')) $('#skanuj').onclick = skanuj;
+  if ($('#wklej')) $('#wklej').onclick = async () => {
+    const bl = $('.blad', T); bl.textContent = '';
+    try { if (!przyjmij(await navigator.clipboard.readText())) bl.textContent = 'W schowku nie ma kodu połączenia. Skopiuj go i spróbuj ponownie.'; }
+    catch { $('details', T).open = true; $('[name=kod]').focus(); bl.textContent = 'Telefon nie pozwolił odczytać schowka. Przytrzymaj palec w polu i wybierz „Wklej”.'; }
+  };
   $('form', T).onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target), b = $('.btn', e.target), bl = $('.blad', e.target); bl.textContent = '';
-    if (!blob) { const k = String(f.get('kod')).trim().replace(/^.*#k=/, ''); if (!/^[\w-]{80,}$/.test(k)) return bl.textContent = 'To nie wygląda na kod połączenia.'; pamiec.zapisz('polaczenie', k); return brama(); }
+    if (!blob) { if (!przyjmij(f.get('kod'))) bl.textContent = 'To nie wygląda na kod połączenia.'; return; }
     b.disabled = true; b.textContent = 'Odblokowuję…';
     try { POL = await Szyfr.otworz(blob, f.get('h')); } catch { bl.textContent = 'Nieprawidłowe hasło.'; b.disabled = false; b.textContent = 'Odblokuj'; return; }
-    $('#menu').hidden = false; if (!['#wyniki', '#nowa', '#finanse', '#ustawienia'].includes(location.hash)) history.replaceState(null, '', '#wyniki'); await odnow();
+    $('#menu').hidden = false; history.replaceState(null, '', dzial); await odnow();
   };
 }
 const pokazOdblokowane = pokaz; pokaz = async () => { if (POL) await pokazOdblokowane(); };
-function start() { // kod z QR: zapisujemy i od razu usuwamy z adresu
-  const k = location.hash.match(/^#k=([\w-]{80,})$/)?.[1];
-  if (k) { pamiec.zapisz('polaczenie', k); history.replaceState(null, '', location.pathname); POL = null; }
+function start() {
+  const k = kodZ(location.hash), znak = k.slice(0, 20); // ikona ma stale ten sam adres, więc jej kod przyjmujemy tylko raz
+  if (location.hash.startsWith('#k=') && dobryKod(k) && !(IKONA && pamiec.czytaj('ikona', '') === znak)) { pamiec.zapisz('polaczenie', k); if (IKONA) pamiec.zapisz('ikona', znak); POL = null; }
   if (!POL) zablokuj();
 }
 addEventListener('hashchange', () => { if (location.hash.startsWith('#k=')) start(); });
 let ukryto = 0;
-document.addEventListener('visibilitychange', () => { if (document.hidden) ukryto = Date.now(); else if (POL && Date.now() - ukryto > 15 * 6e4) zablokuj(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { ukryto = Date.now(); wylaczKamere(); } else if (POL && Date.now() - ukryto > 15 * 6e4) zablokuj(); });
 start();

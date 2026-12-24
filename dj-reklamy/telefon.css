@@ -3,3 +3,9 @@
 body{padding-bottom:env(safe-area-inset-bottom)}
 input,select,textarea{font-size:17px}
 .brama{max-width:440px;margin:6vh auto 0;width:100%}
+.druga{margin-top:16px}
+.brama details{margin-top:4px}.brama summary{cursor:pointer;padding:10px 0;color:var(--mgla)}
+.skaner{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:16px;padding:24px 24px calc(24px + env(safe-area-inset-bottom))}
+.skaner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.skaner i{position:absolute;left:50%;top:44%;width:min(78vw,340px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:16px}
+.skaner p{position:relative;margin:0;padding:8px 14px;border-radius:8px;background:#000c;color:#fff;text-align:center}.skaner .btn{position:relative;width:100%;max-width:340px}

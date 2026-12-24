@@ -239,7 +239,7 @@ function telefon() {
   okno('<h2>Połącz telefon</h2><p>Ustaw hasło do aplikacji w telefonie. Chroni ono dostęp do Twoich reklam.</p><label class="p">Hasło (co najmniej 8 znaków)<input name="a" type="password" minlength="8" autocomplete="new-password" required></label><label class="p">Powtórz hasło<input name="b" type="password" autocomplete="new-password" required></label>', 'Pokaż kod', async f => {
     if (f.get('a') !== f.get('b')) throw Error('Hasła się różnią.');
     const kod = await Szyfr.zamknij(await api('paruj', {}), f.get('a')), q = await api('qr', {tekst: ADRES_TEL + '#k=' + kod});
-    setTimeout(() => { okno(`<h2>Zeskanuj aparatem telefonu</h2><img class="qr" src="data:image/png;base64,${q.png}" alt="Kod QR do połączenia telefonu"><p>Otwórz link, który pokaże aparat, i wpisz swoje hasło. Nie wysyłaj nikomu zdjęcia tego kodu.</p>`, 'Gotowe', async () => {}); $('#okno .dr').hidden = true; }, 50);
+    setTimeout(() => { okno(`<h2>Zeskanuj aparatem telefonu</h2><img class="qr" src="data:image/png;base64,${q.png}" alt="Kod QR do połączenia telefonu"><p>Otwórz link, który pokaże aparat, i wpisz swoje hasło. Nie wysyłaj nikomu tego kodu.</p><button type="button" class="btn dr" id="kodtekst">Kopiuj kod</button><p class="mgla">Masz iPhone’a z tym samym kontem Apple? Kliknij „Kopiuj kod” na Macu, a w telefonie „Wklej kod”.</p>`, 'Gotowe', async () => {}); $('#okno .dr:not(#kodtekst)').hidden = true; $('#kodtekst').onclick = async () => { try { await navigator.clipboard.writeText(kod); info('Kod skopiowany.'); } catch { info('Przeglądarka nie pozwoliła skopiować kodu.'); } }; }, 50);
   });
 }
 
