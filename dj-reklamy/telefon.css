@@ -1,0 +1,5 @@
+/* tylko wersja na telefon */
+#zmoich{display:none}
+body{padding-bottom:env(safe-area-inset-bottom)}
+input,select,textarea{font-size:17px}
+.brama{max-width:440px;margin:6vh auto 0;width:100%}
