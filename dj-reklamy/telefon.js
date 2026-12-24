@@ -54,11 +54,28 @@ async function przeglad(ile) {
   const dni = Array.from({length: ile}, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (ile - 1 - i)); return data(d); });
   const pola = 'spend,impressions,reach,frequency,inline_link_clicks,actions,video_thruplay_watched_actions', s = S.konto + '/insights';
   const w = {limit: 200, time_range: {since: dni[0], until: dni[ile - 1]}, filtering: [{field: 'campaign.name', operator: 'CONTAIN', value: PRZED.trim()}]};
-  const [lista, per, dz, razem] = await Promise.all([kampanie(), wszystkie(s, {...w, level: 'campaign', fields: 'campaign_id,' + pola}), wszystkie(s, {...w, time_increment: 1, fields: pola}), wszystkie(s, {...w, fields: pola})]);
+  const [lista, per, dz, razem, sal] = await Promise.all([kampanie(), wszystkie(s, {...w, level: 'campaign', fields: 'campaign_id,' + pola}), wszystkie(s, {...w, time_increment: 1, fields: pola}), wszystkie(s, {...w, fields: pola}), saldo()]);
   const rez = pamiec.czytaj('rezerwacje', {});
   for (const k of lista) { k.wyniki = rozbij(per.find(x => x.campaign_id === k.id)); k.rezerwacje = rez[k.id] || {liczba: 0, wartosc: 0}; }
-  return {kampanie: lista, razem: rozbij(razem[0]), seria: dni.map(d => { const r = rozbij(dz.find(x => x.date_start === d)); return {dzien: d, wydano: r.wydano, wiadomosci: r.wiadomosci}; }),
+  return {kampanie: lista, saldo: sal, razem: rozbij(razem[0]), seria: dni.map(d => { const r = rozbij(dz.find(x => x.date_start === d)); return {dzien: d, wydano: r.wydano, wiadomosci: r.wiadomosci}; }),
     aktywne_dziennie: lista.filter(k => k.wlaczona && k.stan !== 'zakonczona').reduce((a, k) => a + k.dziennie, 0)};
+}
+async function saldo() {
+  const k = await g('GET', S.konto, {fields: 'amount_spent,spend_cap,balance,is_prepay_account,funding_source_details{display_string}'}), wydano = (k.amount_spent || 0) / 100;
+  const m = (k.funding_source_details?.display_string || '').match(/\(\D*(\d[\d\s.,]*[.,]\d\d)(?!\d)/);
+  return {wydano, dostepne: !k.is_prepay_account ? null : m ? m[1].replace(/\D/g, '') / 100 : Math.max(0, (k.spend_cap || 0) / 100 - wydano), do_zaplaty: (k.balance || 0) / 100};
+}
+async function finanseMeta() {
+  const w = {date_preset: 'maximum', time_increment: 'monthly', fields: 'spend', limit: 100}, teraz = Math.floor(Date.now() / 1000), mies = {};
+  const [s, kamp, razem, dj, akt] = await Promise.all([saldo(), kampanie(), wszystkie(S.konto + '/insights', w), wszystkie(S.konto + '/insights', {...w, filtering: [{field: 'campaign.name', operator: 'CONTAIN', value: PRZED.trim()}]}),
+    wszystkie(S.konto + '/activities', {since: teraz - 365 * 86400, until: teraz, limit: 200, fields: 'event_time,event_type,translated_event_type,extra_data'})]);
+  for (const [pole, l] of [['razem', razem], ['dj', dj]]) for (const x of l) (mies[x.date_start.slice(0, 7)] ??= {razem: 0, dj: 0})[pole] = +(x.spend || 0);
+  const l = kamp.filter(k => k.wlaczona && k.stan !== 'zakonczona'), rez = Object.values(pamiec.czytaj('rezerwacje', {}));
+  return {saldo: s, wspolne: /granieweselne/i.test(S.konto_nazwa), dj: Object.values(mies).reduce((a, m) => a + m.dj, 0), dziennie: l.reduce((a, k) => a + k.dziennie, 0),
+    potrzeba: l.reduce((a, k) => a + k.dziennie * (k.koniec ? Math.max(0, (new Date(k.koniec) - Date.now()) / 864e5) : 30), 0), bez_konca: l.some(k => !k.koniec),
+    rezerwacje: {liczba: rez.reduce((a, r) => a + r.liczba, 0), wartosc: rez.reduce((a, r) => a + r.wartosc, 0)},
+    miesiace: Object.entries(mies).filter(([, m]) => m.razem).sort((a, b) => b[0].localeCompare(a[0])).map(([miesiac, m]) => ({miesiac, ...m})),
+    wplaty: akt.filter(x => /fund|billing/.test(x.event_type)).slice(0, 20).map(x => { let e; try { e = JSON.parse(x.extra_data || '{}').new_value; } catch { e = null; } return {kiedy: x.event_time.replace(/(\d\d)(\d\d)$/, '$1:$2'), typ: x.event_type, opis: x.translated_event_type, kwota: typeof e === 'number' ? e / 100 : null}; })};
 }
 function limit(lista, id, nowy) {
   const inne = lista.filter(k => k.id !== id && k.wlaczona && k.stan !== 'zakonczona').reduce((a, k) => a + k.dziennie, 0);
@@ -155,7 +172,7 @@ api = async (sciezka, d) => {
   const [s, q] = sciezka.split('?'), p = new URLSearchParams(q);
   return await ({
     stan, przelacz: () => przelacz(d), zmien: () => zmien(d), utworz: () => utworzWMeta(d), obraz: () => obraz(d),
-    przeglad: () => przeglad(+p.get('dni')), posty: () => postyMeta(p.get('skad')),
+    przeglad: () => przeglad(+p.get('dni')), finanse: finanseMeta, posty: () => postyMeta(p.get('skad')),
     zasieg: async () => { const o = (await g('GET', S.konto + '/reachestimate', {targeting_spec: kierowanie(d, ['facebook', 'instagram'])})).data; return {od: o.users_lower_bound, do: o.users_upper_bound}; },
     zainteresowania: async () => (await g('GET', 'search', {type: 'adinterest', q: p.get('q'), locale: 'pl_PL', limit: 8})).data.map(x => ({id: x.id, name: x.name})),
     rezerwacje: () => { const r = pamiec.czytaj('rezerwacje', {}); r[d.id] = {liczba: Math.trunc(liczba(d.liczba, 0, 1000, 'Rezerwacje')), wartosc: liczba(d.wartosc, 0, 1e7, 'Wartość')}; pamiec.zapisz('rezerwacje', r); },
@@ -185,7 +202,7 @@ function brama() {
     if (!blob) { const k = String(f.get('kod')).trim().replace(/^.*#k=/, ''); if (!/^[\w-]{80,}$/.test(k)) return bl.textContent = 'To nie wygląda na kod połączenia.'; pamiec.zapisz('polaczenie', k); return brama(); }
     b.disabled = true; b.textContent = 'Odblokowuję…';
     try { POL = await Szyfr.otworz(blob, f.get('h')); } catch { bl.textContent = 'Nieprawidłowe hasło.'; b.disabled = false; b.textContent = 'Odblokuj'; return; }
-    $('#menu').hidden = false; if (!['#wyniki', '#nowa', '#ustawienia'].includes(location.hash)) history.replaceState(null, '', '#wyniki'); await odnow();
+    $('#menu').hidden = false; if (!['#wyniki', '#nowa', '#finanse', '#ustawienia'].includes(location.hash)) history.replaceState(null, '', '#wyniki'); await odnow();
   };
 }
 const pokazOdblokowane = pokaz; pokaz = async () => { if (POL) await pokazOdblokowane(); };

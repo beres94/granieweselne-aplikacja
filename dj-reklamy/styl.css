@@ -46,3 +46,6 @@ dialog{border:0;border-radius:10px;background:var(--karta);color:var(--biel);pad
 @media(max-width:980px){.trzy{grid-template-columns:1fr 1fr}}@media(max-width:700px){.trzy{grid-template-columns:minmax(0,1fr)}nav{overflow-x:auto;max-width:100%}.plat>div{grid-template-columns:1fr auto}.plat .pas{grid-column:1/-1;grid-row:2}}
 nav a{flex:none}
 .qr{width:min(100%,420px);margin:auto;background:#fff;padding:20px;image-rendering:pixelated;border-radius:6px}
+.alarm{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center;background:#3b1712;border-radius:8px;padding:14px 18px}.alarm a{color:#fff;font-weight:600}
+.fin td,.fin thead th:not(:first-child){text-align:right}.fin thead th{border-top:0;color:var(--mgla)}
+@media (max-width:480px){.liczby dd{font-size:21px;white-space:nowrap}}

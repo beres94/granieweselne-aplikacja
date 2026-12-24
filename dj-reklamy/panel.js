@@ -94,6 +94,7 @@ async function wyniki() {
   const rez = d.kampanie.reduce((a, k) => [a[0] + k.rezerwacje.liczba, a[1] + k.rezerwacje.wartosc], [0, 0]), r = d.razem, rad = rady(d);
   T.innerHTML = `<div class="gora"><div><h1>Wyniki reklam</h1><p>${d.aktywne_dziennie ? `Działające reklamy wydają do ${kwota(d.aktywne_dziennie)} dziennie. Twój limit: ${kwota(S.limit_dzienny)}.` : 'Żadna reklama teraz nie działa.'}</p></div>
    <div class="chipy" role="group" aria-label="Okres">${[7, 14, 30, 90].map(x => `<button aria-pressed="${x === dni}" data-dni="${x}">${x} dni</button>`).join('')}</div></div>
+   ${alarmSrodki(d.saldo, d.aktywne_dziennie)}
    <dl class="liczby"><div><dt>Wydano</dt><dd>${kwota(r.wydano)}</dd></div><div><dt>Rozpoczęte rozmowy</dt><dd>${ile(r.wiadomosci)}</dd><small>${wW ? kwota((wydW / wW).toFixed(2)) + ' za rozmowę' : ''}</small></div>
    <div><dt>Zobaczyło osób</dt><dd>${ile(r.zasieg)}</dd></div><div><dt>Rezerwacje z reklam</dt><dd>${rez[0]}</dd><small>${rez[0] ? 'o wartości ' + kwota(rez[1]) : 'Wpisujesz je sam przy reklamie'}, od początku</small></div></dl>
    ${rad.length ? `<section class="karta" style="background:none;padding:0"><h2>Co warto poprawić</h2><ul class="rady">${rad.map(x => `<li>${x}</li>`).join('')}</ul></section>` : ''}
@@ -247,7 +248,7 @@ async function odnow() { S = await api('stan'); dane = null; $('#demo').hidden =
 async function pokaz() {
   const s = location.hash.slice(1) || 'wyniki';
   $$('#menu a').forEach(a => a.hash === '#' + s ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  try { if (s === 'nowa') { ++nr; nowa(); } else await ({ustawienia: ustaw, auto, konkurencja}[s] || wyniki)(); }
+  try { if (s === 'nowa') { ++nr; nowa(); } else await ({ustawienia: ustaw, auto, konkurencja, finanse}[s] || wyniki)(); }
   catch (e) { T.innerHTML = `<div class="karta"><h1>Nie udało się pobrać danych</h1><p>${esc(e.message)}</p><div class="rzad"><button class="btn" id="jeszcze">Spróbuj ponownie</button><a class="btn dr" href="#ustawienia">Ustawienia</a></div></div>`; $('#jeszcze').onclick = pokaz; }
 }
 addEventListener('hashchange', () => { pokaz(); scrollTo(0, 0); T.focus({preventScroll: true}); });
