@@ -146,9 +146,9 @@ function nowa() {
    <section class="karta"><h2>Co ma dać reklama?</h2><div class="cele">${Object.entries(CELE).map(([k, [a, b]]) => `<button type="button" class="wybor" data-cel="${k}" aria-pressed="${k === F.cel}"><b>${a}</b><span>${b}</span></button>`).join('')}</div>
     ${F.cel === 'strona' ? `<label class="p">Adres strony<input name="link" type="url" placeholder="https://" value="${esc(F.link)}"></label>` : ''}</section>
    <section class="karta"><h2>${gotowy() ? 'Który post promować?' : 'Zdjęcie lub film i tekst'}</h2>
-    ${gotowy() ? '' : '<div class="rzad"><label class="btn dr">Dodaj zdjęcie<input type="file" id="foto" accept="image/*" class="ukryj"></label><button type="button" class="btn dr" id="zmoich">Wybierz z moich materiałów</button></div><div id="moje"></div>'}
+    ${gotowy() ? '' : '<div class="rzad"><label class="btn dr">Dodaj zdjęcie lub film<input type="file" id="foto" accept="image/*,video/*" class="ukryj"></label><button type="button" class="btn dr" id="zmoich">Wybierz z moich materiałów</button></div><div id="moje"></div>'}
     ${gotowy() || F.cel === 'instagram' ? `<div class="chipy" role="group" aria-label="Skąd post">${gotowy() ? '<button type="button" data-skad="fb">Posty z Facebooka</button>' : ''}<button type="button" data-skad="ig">${gotowy() ? 'Posty z Instagrama' : 'albo wybierz post z Instagrama'}</button></div><div id="posty"></div>` : ''}
-    <div id="teksty" style="display:grid;gap:16px"><label class="p">Tekst reklamy<textarea name="tekst">${esc(F.tekst)}</textarea></label><label class="p">Nagłówek pod zdjęciem<input name="naglowek" maxlength="60" value="${esc(F.naglowek)}"></label></div></section>
+    <div id="teksty" style="display:grid;gap:16px"><label class="p">Tekst reklamy<textarea name="tekst">${esc(F.tekst)}</textarea></label><label class="p">Nagłówek pod zdjęciem lub filmem<input name="naglowek" maxlength="60" value="${esc(F.naglowek)}"></label></div></section>
    <section class="karta"><h2>Kto ma ją zobaczyć?</h2><div class="chipy" role="group" aria-label="Miasta">${MIASTA.map(m => `<button type="button" data-m="${m[0]}" aria-pressed="${F.miasta.includes(m[0])}">${m[0]}</button>`).join('')}</div>
     <label class="p"><span>Promień wokół każdego miasta: <output id="km">${F.km}</output> km</span><input type="range" name="km" min="15" max="80" step="5" value="${F.km}"></label>
     <div class="dwa"><label class="p">Wiek od<input type="number" name="wiek_od" min="18" max="65" value="${F.wiek_od}"></label><label class="p">Wiek do<input type="number" name="wiek_do" min="18" max="65" value="${F.wiek_do}"></label></div>
@@ -162,8 +162,8 @@ function nowa() {
   $$('[data-m]').forEach(b => b.onclick = () => { const m = b.dataset.m, jest = F.miasta.includes(m); F.miasta = jest ? F.miasta.filter(x => x !== m) : [...F.miasta, m]; b.setAttribute('aria-pressed', !jest); odswiez(true); });
   $('form', T).onsubmit = e => e.preventDefault();
   $('form', T).oninput = e => { const {name, value} = e.target; if (!name) return; F[name] = name === 'km' ? +value : value; if (name === 'km') $('#km').textContent = value; odswiez(['km', 'wiek_od', 'wiek_do', 'plec'].includes(name)); };
-  if ($('#foto')) $('#foto').onchange = async e => { const p = e.target.files[0]; if (!p) return; info('Wgrywam zdjęcie…');
-    try { F.zrodlo = await api('obraz', p, true); info('Zdjęcie dodane.'); $$('#posty [aria-pressed]').forEach(x => x.setAttribute('aria-pressed', false)); odswiez(); } catch (x) { info(x.message); } };
+  if ($('#foto')) $('#foto').onchange = async e => { const p = e.target.files[0]; if (!p) return; const film = p.type.startsWith('video/') || /\.(mp4|mov|m4v)$/i.test(p.name); info(film ? 'Wczytuję film…' : 'Wczytuję zdjęcie…');
+    try { F.zrodlo = await api('obraz' + (film ? '?film=1' : ''), p, true); info(film ? 'Film dodany.' : 'Zdjęcie dodane.'); $$('#posty [aria-pressed]').forEach(x => x.setAttribute('aria-pressed', false)); odswiez(); } catch (x) { info(x.message); } };
   if ($('#zmoich')) $('#zmoich').onclick = () => zMoich();
   $$('[data-skad]').forEach(b => b.onclick = () => posty(b.dataset.skad));
   if (gotowy()) posty(F.zrodlo?.typ || 'fb');
@@ -191,7 +191,7 @@ let zas, zasNr = 0;
 function odswiez(odbiorcy) {
   const z = F.zrodlo, zPostu = z && !wlasny(z), cta = {messenger: 'Wyślij wiadomość', instagram: 'Wyślij wiadomość', strona: 'Dowiedz się więcej'}[F.cel];
   $('#teksty').hidden = gotowy() || !!zPostu;
-  $('#podglad').innerHTML = `<div class="kto"><img src="ikona.svg" alt=""><div><b>Piotr Beresiński DJ Akordeonista</b><small>Sponsorowane</small></div></div><div class="txt">${esc(zPostu ? z.tekst : gotowy() ? 'Wybierz post z listy.' : F.tekst)}</div>${z ? `<img class="foto" src="${esc(z.obraz)}" alt="">` : '<div class="foto"></div>'}${cta ? `<div class="dol"><b>${esc(zPostu ? '' : F.naglowek)}</b><span>${cta}</span></div>` : ''}`;
+  $('#podglad').innerHTML = `<div class="kto"><img src="ikona.svg" alt=""><div><b>Piotr Beresiński DJ Akordeonista</b><small>Sponsorowane</small></div></div><div class="txt">${esc(zPostu ? z.tekst : gotowy() ? 'Wybierz post z listy.' : F.tekst)}</div>${z ? `<div${z.wideo ? ' class="kadr"' : ''}><img class="foto" src="${esc(z.obraz)}" alt="">${z.wideo ? '<span>▶ Film</span>' : ''}</div>` : '<div class="foto"></div>'}${cta ? `<div class="dol"><b>${esc(zPostu ? '' : F.naglowek)}</b><span>${cta}</span></div>` : ''}`;
   $('#suma').textContent = kwota((F.budzet || 0) * (F.dni || 0));
   $('#blad').textContent = '';
   if (!odbiorcy) return;

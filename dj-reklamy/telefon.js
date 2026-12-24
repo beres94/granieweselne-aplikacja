@@ -9,9 +9,11 @@ const PO_POLSKU = {190: 'Połączenie z Meta wygasło. Połącz telefon ponownie
   4: 'Meta chwilowo ogranicza liczbę zapytań. Spróbuj za kilkanaście minut.', 17: 'Meta chwilowo ogranicza liczbę zapytań. Spróbuj za kilkanaście minut.', 80004: 'Meta chwilowo ogranicza liczbę zapytań. Spróbuj za kilkanaście minut.'};
 const pamiec = {czytaj: (k, d) => { try { return JSON.parse(localStorage.getItem('dj-reklamy-' + k)) ?? d; } catch { return d; } }, zapisz: (k, v) => localStorage.setItem('dj-reklamy-' + k, JSON.stringify(v))};
 let POL = null; // odszyfrowane połączenie, tylko w pamięci
-const zdjecia = {};
+const GRAPH_FILM = GRAPH.replace('//graph.', '//graph-video.');
+const zdjecia = {}, filmy = {}; // filmy: id -> {plik, vid}; vid pojawia się po wgraniu, żeby ponowna próba nie wysyłała go drugi raz
 const zle = t => { throw Error(t); };
 
+const bladMeta = e => PO_POLSKU[e.code] || `Meta: ${e.error_user_title ? e.error_user_title + '. ' : ''}${e.error_user_msg || e.message || 'nieznany błąd'} (kod ${e.code ?? '?'})`;
 async function g(metoda, sciezka, d = {}, tok) {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(d)) if (v !== undefined && v !== null) q.set(k, typeof v === 'object' || typeof v === 'boolean' ? JSON.stringify(v) : String(v));
@@ -20,7 +22,7 @@ async function g(metoda, sciezka, d = {}, tok) {
     r = await fetch(`${GRAPH}/${sciezka}${metoda !== 'POST' && [...q].length ? '?' + q : ''}`, {method: metoda, headers: {Authorization: 'Bearer ' + (tok || POL.token)}, body: metoda === 'POST' ? q : undefined, credentials: 'omit', cache: 'no-store'});
     o = await r.json();
   } catch { zle('Nie mogę połączyć się z Meta. Sprawdź internet. Jeśli to była zmiana, odśwież listę przed ponowieniem.'); }
-  if (o.error) { const e = o.error; zle(PO_POLSKU[e.code] || `Meta: ${e.error_user_title ? e.error_user_title + '. ' : ''}${e.error_user_msg || e.message || 'nieznany błąd'} (kod ${e.code ?? '?'})`); }
+  if (o.error) zle(bladMeta(o.error));
   if (!r.ok) zle(`Meta odpowiedziała błędem ${r.status}.`);
   return o;
 }
@@ -117,7 +119,7 @@ function zbuduj(d) {
   const [objective, dest, opt, plat0] = CEL_META[d.cel] || zle('Wybierz cel reklamy.'), zr = d.zrodlo || {}, typ = zr.typ, nowe = typ === 'nowe';
   const [nazwa0, tekst, naglowek, link] = ['nazwa', 'tekst', 'naglowek', 'link'].map(x => String(d[x] || '').trim());
   if (!nazwa0) zle('Nadaj reklamie nazwę.');
-  if (!['nowe', 'fb', 'ig'].includes(typ)) zle('Wybierz zdjęcie albo gotowy post.');
+  if (!['nowe', 'fb', 'ig'].includes(typ)) zle('Wybierz zdjęcie, film albo gotowy post.');
   if ((d.cel === 'post' || d.cel === 'rolka') && nowe) zle('Do tego celu wybierz gotowy post lub rolkę.');
   if (d.cel === 'rolka' && !zr.wideo) zle('Do tego celu wybierz post z filmem.');
   if ((d.cel === 'messenger' || d.cel === 'strona') && !nowe || d.cel === 'instagram' && typ === 'fb') zle('Tego celu nie można połączyć z tym postem.');
@@ -138,15 +140,18 @@ function zbuduj(d) {
     if (d.cel === 'messenger') Object.assign(dane, {link: 'https://www.facebook.com/' + S.strona_id, call_to_action: {type: 'MESSAGE_PAGE', value: {app_destination: 'MESSENGER'}}});
     else if (d.cel === 'instagram') Object.assign(dane, {link: 'https://www.instagram.com/' + S.ig_nazwa, call_to_action: {type: 'INSTAGRAM_MESSAGE', value: {app_destination: 'INSTAGRAM_DIRECT'}}});
     else Object.assign(dane, {link, call_to_action: {type: 'LEARN_MORE', value: {link}}});
-    kreacja.object_story_spec = {page_id: S.strona_id, instagram_user_id: S.ig_id, link_data: dane};
+    const film = {message: tekst, ...(naglowek && {title: naglowek}), call_to_action: dane.call_to_action}; // film ma inny układ pól niż zdjęcie
+    kreacja.object_story_spec = {page_id: S.strona_id, instagram_user_id: S.ig_id, ...(zr.wideo ? {video_data: film} : {link_data: dane})};
   }
   return [{name: nazwa, objective, status: 'PAUSED', special_ad_categories: [], buying_type: 'AUCTION', is_adset_budget_sharing_enabled: false}, zestaw, kreacja];
 }
 async function utworzWMeta(d) {
   const [kampania, zestaw, kreacja] = zbuduj(d); let kid;
   if (d.zrodlo.typ === 'nowe') {
-    const o = await g('POST', S.konto + '/adimages', {bytes: zdjecia[d.zrodlo.id] || zle('Nie mogę odczytać tego zdjęcia. Dodaj je ponownie.')});
-    kreacja.object_story_spec.link_data.image_hash = Object.values(o.images)[0].hash;
+    const o = await g('POST', S.konto + '/adimages', {bytes: zdjecia[d.zrodlo.id] || zle('Nie mogę odczytać tego pliku. Dodaj go ponownie.')});
+    const sp = kreacja.object_story_spec;
+    (sp.video_data || sp.link_data).image_hash = Object.values(o.images)[0].hash;
+    if (sp.video_data) sp.video_data.video_id = await wgrajFilm(filmy[d.zrodlo.id] || zle('Nie mogę odczytać tego pliku. Dodaj go ponownie.'));
   }
   try {
     const kr = (await g('POST', S.konto + '/adcreatives', kreacja)).id;
@@ -157,6 +162,45 @@ async function utworzWMeta(d) {
     if (kid) try { await g('DELETE', kid); } catch { zle(`${e.message} Na koncie została wstrzymana, niedokończona kampania „${kampania.name}”; nic nie wydaje, możesz ją usunąć.`); }
     throw e;
   }
+}
+const napis = t => { const b = $('#utworz'); if (b) b.textContent = t; };
+async function wgrajFilm(f) {
+  let ekran; try { ekran = await navigator.wakeLock?.request('screen'); } catch { /* telefon nie pozwala: trudno */ } // wygaszony ekran przerywa wysyłanie
+  try {
+    f.vid ||= await new Promise((ok, nie) => {
+      const x = new XMLHttpRequest(), d = new FormData(), siec = () => nie(Error('Nie udało się wgrać filmu. Sprawdź internet i spróbuj ponownie, nie wychodząc z aplikacji.'));
+      d.append('source', f.plik, 'film.mp4');
+      x.open('POST', `${GRAPH_FILM}/${S.konto}/advideos`); x.setRequestHeader('Authorization', 'Bearer ' + POL.token);
+      x.upload.onprogress = e => e.lengthComputable && napis(e.loaded < e.total ? `Wgrywam film: ${Math.floor(e.loaded / e.total * 100)}%` : 'Meta przetwarza film…');
+      x.onerror = x.onabort = siec;
+      x.onload = () => { let o; try { o = JSON.parse(x.responseText); } catch { return siec(); } if (o.id) ok(o.id); else nie(Error(bladMeta(o.error || {}))); };
+      x.send(d);
+    });
+    napis('Meta przetwarza film…');
+    for (let i = 0; i < 60; i++) {
+      const s = (await g('GET', f.vid, {fields: 'status'})).status?.video_status;
+      if (s === 'ready') return f.vid;
+      if (s === 'error') { f.vid = null; zle('Meta nie umiała przetworzyć tego filmu. Wybierz inny.'); }
+      await new Promise(r => setTimeout(r, 5000));
+    }
+    zle('Meta długo przetwarza film. Spróbuj ponownie za kilka minut, nie zamykając aplikacji.');
+  } finally { ekran?.release().catch(() => {}); }
+}
+async function film(plik) {
+  if (plik.size > 500 * 1024 ** 2) zle('Film jest za duży (limit 500 MB). Skróć go albo zmniejsz jakość.');
+  const url = URL.createObjectURL(plik), v = document.createElement('video'), c = document.createElement('canvas');
+  const czekaj = z => new Promise((ok, nie) => { const t = setTimeout(nie, 20000); v.addEventListener(z, () => { clearTimeout(t); ok(); }, {once: true}); v.addEventListener('error', () => { clearTimeout(t); nie(); }, {once: true}); });
+  try {
+    v.muted = v.playsInline = true; v.preload = 'auto';
+    const gotowe = czekaj('loadeddata'); v.src = url; v.play().catch(() => {}); // iPhone wczytuje klatki dopiero po starcie
+    await gotowe; v.pause();
+    const klatka = czekaj('seeked'); v.currentTime = Math.min(1, (v.duration || 0) / 2); await klatka;
+    if (!v.videoWidth) throw 0;
+    const s = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight));
+    c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  } catch { zle('Nie umiem otworzyć tego filmu. Dodaj plik MP4 albo MOV.'); } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
+  const u = c.toDataURL('image/jpeg', .9), id = crypto.randomUUID().replace(/-/g, ''); zdjecia[id] = u.split(',')[1]; filmy[id] = {plik};
+  return {id, typ: 'nowe', obraz: u, wideo: true};
 }
 async function obraz(plik) {
   const url = URL.createObjectURL(plik), im = new Image();
@@ -177,7 +221,7 @@ const stan = () => ({...STALE, konto: POL.konto, konto_nazwa: POL.konto_nazwa, w
 api = async (sciezka, d) => {
   const [s, q] = sciezka.split('?'), p = new URLSearchParams(q);
   return await ({
-    stan, przelacz: () => przelacz(d), zmien: () => zmien(d), utworz: () => utworzWMeta(d), obraz: () => obraz(d),
+    stan, przelacz: () => przelacz(d), zmien: () => zmien(d), utworz: () => utworzWMeta(d), obraz: () => p.has('film') ? film(d) : obraz(d),
     przeglad: () => przeglad(+p.get('dni')), finanse: finanseMeta, posty: () => postyMeta(p.get('skad')),
     zasieg: async () => { const o = (await g('GET', S.konto + '/reachestimate', {targeting_spec: kierowanie(d, ['facebook', 'instagram'])})).data; return {od: o.users_lower_bound, do: o.users_upper_bound}; },
     zainteresowania: async () => (await g('GET', 'search', {type: 'adinterest', q: p.get('q'), locale: 'pl_PL', limit: 8})).data.map(x => ({id: x.id, name: x.name})),
