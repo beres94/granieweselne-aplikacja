@@ -210,8 +210,9 @@ const czytnik = () => {
   if ('BarcodeDetector' in window) { const d = new BarcodeDetector({formats: ['qr_code']}); return async v => (await d.detect(v))[0]?.rawValue; }
   if (typeof jsQR !== 'function') return null;
   const c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently: true});
+  const rozmiary = [540, 620, 460]; let nr = 0; // przy większych obrazach jsQR gubi gęste, lekko przekrzywione kody
   return async v => { // środkowy kwadrat obrazu, tam gdzie ramka
-    const b = Math.min(v.videoWidth, v.videoHeight), r = Math.min(b, 900); c.width = c.height = r;
+    const b = Math.min(v.videoWidth, v.videoHeight), r = Math.min(b, rozmiary[nr++ % rozmiary.length]); c.width = c.height = r;
     x.drawImage(v, (v.videoWidth - b) / 2, (v.videoHeight - b) / 2, b, b, 0, 0, r, r);
     return jsQR(x.getImageData(0, 0, r, r).data, r, r, {inversionAttempts: 'dontInvert'})?.data;
   };
@@ -231,7 +232,7 @@ async function skanuj() {
     let t; try { if (v.videoWidth) t = await czytajKod(v); } catch { /* następna klatka */ }
     if (kamera !== s) return;
     if (t) { if (dobryKod(kodZ(t))) { wylaczKamere(); przyjmij(t); return; } $('.skaner p').textContent = 'To inny kod QR. Potrzebny jest ten z panelu DJ Reklamy.'; }
-    await new Promise(r => setTimeout(r, 150));
+    await new Promise(r => setTimeout(r, 80));
   }
 }
 function brama() {
