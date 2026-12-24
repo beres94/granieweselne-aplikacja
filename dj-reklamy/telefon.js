@@ -63,19 +63,25 @@ async function przeglad(ile) {
 async function saldo() {
   const k = await g('GET', S.konto, {fields: 'amount_spent,spend_cap,balance,is_prepay_account,funding_source_details{display_string}'}), wydano = (k.amount_spent || 0) / 100;
   const m = (k.funding_source_details?.display_string || '').match(/\(\D*(\d[\d\s.,]*[.,]\d\d)(?!\d)/);
-  return {wydano, dostepne: !k.is_prepay_account ? null : m ? m[1].replace(/\D/g, '') / 100 : Math.max(0, (k.spend_cap || 0) / 100 - wydano), do_zaplaty: (k.balance || 0) / 100};
+  const dostepne = !k.is_prepay_account ? null : m ? m[1].replace(/\D/g, '') / 100 : Math.max(0, (k.spend_cap || 0) / 100 - wydano);
+  const wplacono = dostepne === null ? null : (k.spend_cap || 0) / 100 || wydano + dostepne;
+  if (wplacono !== null) { // Meta nie podaje listy wpłat, więc notujemy zmiany sumy
+    const w = pamiec.czytaj('wplaty', {}), x = w[S.konto] ??= {razem: wplacono, lista: []}, roznica = +(wplacono - x.razem).toFixed(2);
+    if (roznica) { x.lista.unshift({kiedy: new Date().toISOString(), kwota: roznica}); x.razem = wplacono; }
+    pamiec.zapisz('wplaty', w);
+  }
+  return {wydano, dostepne, do_zaplaty: (k.balance || 0) / 100, wplacono};
 }
 async function finanseMeta() {
-  const w = {date_preset: 'maximum', time_increment: 'monthly', fields: 'spend', limit: 100}, teraz = Math.floor(Date.now() / 1000), mies = {};
-  const [s, kamp, razem, dj, akt] = await Promise.all([saldo(), kampanie(), wszystkie(S.konto + '/insights', w), wszystkie(S.konto + '/insights', {...w, filtering: [{field: 'campaign.name', operator: 'CONTAIN', value: PRZED.trim()}]}),
-    wszystkie(S.konto + '/activities', {since: teraz - 365 * 86400, until: teraz, limit: 200, fields: 'event_time,event_type,translated_event_type,extra_data'})]);
+  const w = {date_preset: 'maximum', time_increment: 'monthly', fields: 'spend', limit: 100}, mies = {};
+  const [s, kamp, razem, dj] = await Promise.all([saldo(), kampanie(), wszystkie(S.konto + '/insights', w), wszystkie(S.konto + '/insights', {...w, filtering: [{field: 'campaign.name', operator: 'CONTAIN', value: PRZED.trim()}]})]);
   for (const [pole, l] of [['razem', razem], ['dj', dj]]) for (const x of l) (mies[x.date_start.slice(0, 7)] ??= {razem: 0, dj: 0})[pole] = +(x.spend || 0);
   const l = kamp.filter(k => k.wlaczona && k.stan !== 'zakonczona'), rez = Object.values(pamiec.czytaj('rezerwacje', {}));
   return {saldo: s, wspolne: /granieweselne/i.test(S.konto_nazwa), dj: Object.values(mies).reduce((a, m) => a + m.dj, 0), dziennie: l.reduce((a, k) => a + k.dziennie, 0),
     potrzeba: l.reduce((a, k) => a + k.dziennie * (k.koniec ? Math.max(0, (new Date(k.koniec) - Date.now()) / 864e5) : 30), 0), bez_konca: l.some(k => !k.koniec),
     rezerwacje: {liczba: rez.reduce((a, r) => a + r.liczba, 0), wartosc: rez.reduce((a, r) => a + r.wartosc, 0)},
     miesiace: Object.entries(mies).filter(([, m]) => m.razem).sort((a, b) => b[0].localeCompare(a[0])).map(([miesiac, m]) => ({miesiac, ...m})),
-    wplaty: akt.filter(x => /fund|billing/.test(x.event_type)).slice(0, 20).map(x => { let e; try { e = JSON.parse(x.extra_data || '{}').new_value; } catch { e = null; } return {kiedy: x.event_time.replace(/(\d\d)(\d\d)$/, '$1:$2'), typ: x.event_type, opis: x.translated_event_type, kwota: typeof e === 'number' ? e / 100 : null}; })};
+    wplaty: (pamiec.czytaj('wplaty', {})[S.konto]?.lista || []).slice(0, 20)};
 }
 function limit(lista, id, nowy) {
   const inne = lista.filter(k => k.id !== id && k.wlaczona && k.stan !== 'zakonczona').reduce((a, k) => a + k.dziennie, 0);
