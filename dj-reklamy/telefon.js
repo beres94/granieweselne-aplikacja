@@ -6,7 +6,7 @@ const STALE = {app_id: '2701962093607648', waluta: 'PLN', strona_id: '4773785587
 const CEL_META = {messenger: ['OUTCOME_ENGAGEMENT', 'MESSENGER', 'CONVERSATIONS', ['facebook', 'instagram']], instagram: ['OUTCOME_ENGAGEMENT', 'INSTAGRAM_DIRECT', 'CONVERSATIONS', ['instagram']],
   post: ['OUTCOME_ENGAGEMENT', 'ON_POST', 'POST_ENGAGEMENT', null], rolka: ['OUTCOME_ENGAGEMENT', 'ON_VIDEO', 'THRUPLAY', null], strona: ['OUTCOME_TRAFFIC', 'WEBSITE', 'LINK_CLICKS', ['facebook', 'instagram']]};
 const PO_POLSKU = {190: 'Połączenie z Meta wygasło. Połącz telefon ponownie z Maca.', 10: 'Brak potrzebnych uprawnień. Połącz konto ponownie na Macu.', 200: 'Brak uprawnień do tego konta reklamowego lub strony.', 294: 'Brak uprawnienia do reklam. Połącz konto ponownie na Macu.',
-  4: 'Meta chwilowo ogranicza liczbę zapytań. Spróbuj za kilkanaście minut.', 17: 'Meta chwilowo ogranicza liczbę zapytań. Spróbuj za kilkanaście minut.', 80004: 'Meta chwilowo ogranicza liczbę zapytań. Spróbuj za kilkanaście minut.'};
+  613: 'Meta przyjmuje zmiany co pół minuty. Odczekaj chwilę i spróbuj ponownie.', 4: 'Meta chwilowo ogranicza liczbę zapytań. Spróbuj za kilkanaście minut.', 17: 'Meta chwilowo ogranicza liczbę zapytań. Spróbuj za kilkanaście minut.', 80004: 'Meta chwilowo ogranicza liczbę zapytań. Spróbuj za kilkanaście minut.'};
 const pamiec = {czytaj: (k, d) => { try { return JSON.parse(localStorage.getItem('dj-reklamy-' + k)) ?? d; } catch { return d; } }, zapisz: (k, v) => localStorage.setItem('dj-reklamy-' + k, JSON.stringify(v))};
 let POL = null; // odszyfrowane połączenie, tylko w pamięci
 const GRAPH_FILM = GRAPH.replace('//graph.', '//graph-video.');
@@ -106,14 +106,41 @@ async function zmien(d) {
   if (k.wlaczona) limit(l, k.id, b); else if (b > S.limit_dzienny) zle('Budżet jest wyższy niż Twój limit dzienny.');
   await g('POST', k.zestaw, {daily_budget: Math.round(b * 100), end_time: zaDni(dni, 10)});
 }
-function kierowanie(d, platformy) {
-  if (!d.miejsca?.length) zle('Wybierz co najmniej jedno miasto.');
+const FORMATY = {aktualnosci: ['feed', 'stream'], relacje: ['story', 'story'], rolki: ['facebook_reels', 'reels']}; // [Facebook, Instagram]
+function lokalizacje(l) {
+  if (!l?.length) zle('Wybierz co najmniej jedno miasto.');
+  const cities = [], custom_locations = [];
+  for (const m of l) { const km = Math.trunc(liczba(m.km, 5, 80, 'Promień')); // miasto z wyszukiwarki Meta musi mieć co najmniej 17 km
+    if (m.key) cities.push({key: String(m.key), radius: Math.max(17, km), distance_unit: 'kilometer'}); else custom_locations.push({latitude: liczba(m.lat, 48, 56, 'Miasto'), longitude: liczba(m.lon, 13, 25, 'Miasto'), radius: km, distance_unit: 'kilometer'}); }
+  return {...(custom_locations.length && {custom_locations}), ...(cities.length && {cities})};
+}
+function wiek(d) {
   const a = Math.trunc(liczba(d.wiek_od, 18, 65, 'Wiek od')), b = Math.trunc(liczba(d.wiek_do, 18, 65, 'Wiek do'));
   if (a > b) zle('Wiek „od” jest większy niż „do”.');
-  const t = {geo_locations: {custom_locations: d.miejsca.map(m => ({latitude: m.lat, longitude: m.lon, radius: Math.trunc(liczba(m.km, 5, 80, 'Promień')), distance_unit: 'kilometer'}))}, age_min: a, age_max: b, publisher_platforms: platformy, targeting_automation: {advantage_audience: 0}};
-  if (d.plec === 'kobiety' || d.plec === 'mezczyzni') t.genders = [d.plec === 'kobiety' ? 2 : 1];
-  if (d.zainteresowania?.length) t.flexible_spec = [{interests: d.zainteresowania.map(z => ({id: z.id, name: z.name}))}];
+  return {age_min: a, age_max: b};
+}
+const plec = p => p === 'kobiety' || p === 'mezczyzni' ? {genders: [p === 'kobiety' ? 2 : 1]} : {};
+function tagi(l) { // wystarczy, że osoba pasuje do jednego z nich
+  const w = {};
+  for (const x of l || []) { const t = x.type || 'interests'; if (!/^[a-z_]+$/.test(t)) zle('Nieznany rodzaj zainteresowania.'); (w[t] ??= []).push({id: String(x.id), name: String(x.name)}); }
+  return Object.keys(w).length ? {flexible_spec: [w]} : {};
+}
+function umiejscowienia(d, doz) {
+  const plat = doz.filter(p => (d.platformy?.length ? d.platformy : doz).includes(p)), form = Object.keys(FORMATY).filter(f => d.formaty?.includes(f)), t = {publisher_platforms: plat};
+  if (!plat.length) zle('Ten cel nie działa na wybranej platformie.');
+  if (form.length === 1 && form[0] === 'relacje' && plat.length === 1 && plat[0] === 'facebook') zle('Meta nie pozwala wybrać samych Relacji na Facebooku. Dodaj Aktualności albo Instagram.');
+  ['facebook', 'instagram'].forEach((p, i) => { if (form.length && plat.includes(p)) t[p + '_positions'] = form.map(f => FORMATY[f][i]); });
   return t;
+}
+const kierowanie = (d, doz) => ({geo_locations: lokalizacje(d.miejsca), ...wiek(d), ...plec(d.plec), ...tagi(d.zainteresowania), ...umiejscowienia(d, doz), targeting_automation: {advantage_audience: 0}});
+function sprawdzTresc(cel, tekst, link) {
+  if (!tekst) zle('Wpisz tekst reklamy.');
+  if (cel === 'strona' && !/^https?:\/\/[^\s/]+\.\S+$/.test(link)) zle('Podaj pełny adres strony, np. https://twojastrona.pl');
+}
+function trescSpec(cel, tekst, naglowek, adres, film) {
+  const [link, call_to_action] = {messenger: ['https://www.facebook.com/' + S.strona_id, {type: 'MESSAGE_PAGE', value: {app_destination: 'MESSENGER'}}], instagram: ['https://www.instagram.com/' + S.ig_nazwa, {type: 'INSTAGRAM_MESSAGE', value: {app_destination: 'INSTAGRAM_DIRECT'}}],
+    strona: [adres, {type: 'LEARN_MORE', value: {link: adres}}]}[cel];
+  return {page_id: S.strona_id, instagram_user_id: S.ig_id, ...(film ? {video_data: {message: tekst, ...(naglowek && {title: naglowek}), call_to_action}} : {link_data: {message: tekst, ...(naglowek && {name: naglowek}), link, call_to_action}})}; // film ma inny układ pól niż zdjęcie
 }
 function zbuduj(d) {
   const [objective, dest, opt, plat0] = CEL_META[d.cel] || zle('Wybierz cel reklamy.'), zr = d.zrodlo || {}, typ = zr.typ, nowe = typ === 'nowe';
@@ -123,8 +150,7 @@ function zbuduj(d) {
   if ((d.cel === 'post' || d.cel === 'rolka') && nowe) zle('Do tego celu wybierz gotowy post lub rolkę.');
   if (d.cel === 'rolka' && !zr.wideo) zle('Do tego celu wybierz post z filmem.');
   if ((d.cel === 'messenger' || d.cel === 'strona') && !nowe || d.cel === 'instagram' && typ === 'fb') zle('Tego celu nie można połączyć z tym postem.');
-  if (nowe && !tekst) zle('Wpisz tekst reklamy.');
-  if (d.cel === 'strona' && !/^https?:\/\/[^\s/]+\.\S+$/.test(link)) zle('Podaj pełny adres strony, np. https://twojastrona.pl');
+  if (nowe) sprawdzTresc(d.cel, tekst, link);
   const budzet = liczba(d.budzet, 5, 1e5, 'Budżet dzienny'), dni = Math.trunc(liczba(d.dni, 2, 90, 'Liczba dni'));
   if (budzet > S.limit_dzienny) zle(`Budżet jest wyższy niż Twój limit ${kwota(S.limit_dzienny)} dziennie. Limit zmienisz w Ustawieniach.`);
   const nazwa = nazwa0.startsWith(PRZED) ? nazwa0 : PRZED + nazwa0, platformy = plat0 || (typ === 'ig' ? ['instagram'] : ['facebook']);
@@ -134,26 +160,59 @@ function zbuduj(d) {
   const kreacja = {name: nazwa};
   if (typ === 'fb') kreacja.object_story_id = zr.id;
   else if (typ === 'ig') { Object.assign(kreacja, {object_id: S.strona_id, instagram_user_id: S.ig_id, source_instagram_media_id: zr.id}); if (d.cel === 'instagram') kreacja.call_to_action = {type: 'INSTAGRAM_MESSAGE', value: {link: 'https://www.instagram.com'}}; }
-  else {
-    const dane = {message: tekst};
-    if (naglowek) dane.name = naglowek;
-    if (d.cel === 'messenger') Object.assign(dane, {link: 'https://www.facebook.com/' + S.strona_id, call_to_action: {type: 'MESSAGE_PAGE', value: {app_destination: 'MESSENGER'}}});
-    else if (d.cel === 'instagram') Object.assign(dane, {link: 'https://www.instagram.com/' + S.ig_nazwa, call_to_action: {type: 'INSTAGRAM_MESSAGE', value: {app_destination: 'INSTAGRAM_DIRECT'}}});
-    else Object.assign(dane, {link, call_to_action: {type: 'LEARN_MORE', value: {link}}});
-    const film = {message: tekst, ...(naglowek && {title: naglowek}), call_to_action: dane.call_to_action}; // film ma inny układ pól niż zdjęcie
-    kreacja.object_story_spec = {page_id: S.strona_id, instagram_user_id: S.ig_id, ...(zr.wideo ? {video_data: film} : {link_data: dane})};
-  }
+  else kreacja.object_story_spec = trescSpec(d.cel, tekst, naglowek, link, zr.wideo);
   return [{name: nazwa, objective, status: 'PAUSED', special_ad_categories: [], buying_type: 'AUCTION', is_adset_budget_sharing_enabled: false}, zestaw, kreacja];
+}
+async function wgrajPlik(sp, zr) { // wysyła zdjęcie lub film i wpisuje je do treści reklamy
+  if (zr.wideo) await klatka(zr.id, zr.sek); // dokładnie ta klatka, na której stoi suwak
+  const o = await g('POST', S.konto + '/adimages', {bytes: zdjecia[zr.id] || zle('Nie mogę odczytać tego pliku. Dodaj go ponownie.')});
+  (sp.video_data || sp.link_data).image_hash = Object.values(o.images)[0].hash;
+  if (sp.video_data) sp.video_data.video_id = await wgrajFilm(filmy[zr.id] || zle('Nie mogę odczytać tego pliku. Dodaj go ponownie.'));
+}
+async function stanReklamy(id) {
+  const [, k] = await znajdz(id), r = await g('GET', id, {fields: 'name,adsets.limit(5){id,targeting,destination_type},ads.limit(5){id,creative.thumbnail_width(600).thumbnail_height(600){id,object_story_spec,object_story_id,source_instagram_media_id,image_url,thumbnail_url}}'});
+  const zest = r.adsets?.data || [], rek = r.ads?.data || [];
+  if (zest.length !== 1) zle('Ta kampania ma nietypową budowę. Zmień ją w Menedżerze reklam.');
+  const t = zest[0].targeting || {}, cel = {MESSENGER: 'messenger', INSTAGRAM_DIRECT: 'instagram', ON_POST: 'post', ON_VIDEO: 'rolka'}[zest[0].destination_type] || 'strona', obie = ['facebook', 'instagram'];
+  const kr = rek.length === 1 && rek[0].creative || {}, sp = kr.object_story_spec || {}, stare = sp.video_data || sp.link_data;
+  const stan = {id, nazwa: r.name, wlaczona: k.wlaczona, cel, dozwolone: cel === 'messenger' || cel === 'strona' ? obie : obie.filter(p => (t.publisher_platforms || obie).includes(p)), targeting: t, tresc: null, obraz: kr.image_url || stare?.image_url || kr.thumbnail_url, wideo: !!sp.video_data || cel === 'rolka'};
+  if (stare && ['messenger', 'instagram', 'strona'].includes(cel)) stan.tresc = {tekst: stare.message || '', naglowek: (sp.video_data ? stare.title : stare.name) || '', link: cel === 'strona' ? stare.link || stare.call_to_action?.value?.link || '' : ''};
+  return [stan, zest[0].id, rek.length === 1 ? rek[0].id : null, stare];
+}
+async function edytujWMeta(d) { // zapisuje tylko zmienione grupy, reszta zostaje taka, jaka jest w Meta
+  if (d.potwierdzam !== true) zle('Zapisanie zmian wymaga potwierdzenia.');
+  const zm = d.zmiany || {}, [s, zid, rid, stare] = await stanReklamy(d.id), t = {...s.targeting};
+  const zamien = (pola, nowe) => { for (const p of pola) delete t[p]; Object.assign(t, nowe); };
+  if ('miejsca' in zm) { const typy = t.geo_locations?.location_types; zamien(['geo_locations'], {geo_locations: {...lokalizacje(zm.miejsca), ...(typy && {location_types: typy})}}); }
+  if ('wiek' in zm) zamien(['age_range'], wiek(zm.wiek));
+  if ('plec' in zm) zamien(['genders'], plec(zm.plec));
+  if ('tagi' in zm) zamien(['flexible_spec', 'interests', 'behaviors'], tagi(zm.tagi));
+  if ('gdzie' in zm) zamien(Object.keys(t).filter(p => p.endsWith('_positions')), umiejscowienia(zm.gdzie, s.dozwolone));
+  const kier = ['miejsca', 'wiek', 'plec', 'tagi', 'gdzie'].some(k => k in zm); let nazwa = String(zm.nazwa || '').trim(), sp = null;
+  if ('nazwa' in zm && !nazwa) zle('Nadaj reklamie nazwę.');
+  if (nazwa && !nazwa.startsWith(PRZED)) nazwa = PRZED + nazwa;
+  if (zm.tresc) {
+    if (!s.tresc || !rid) zle('Treści tej reklamy nie da się tu zmienić.');
+    const [tekst, naglowek, link] = ['tekst', 'naglowek', 'link'].map(x => String(zm.tresc[x] || '').trim()), zr = zm.tresc.zrodlo;
+    sprawdzTresc(s.cel, tekst, link);
+    if (zr && zr.typ !== 'nowe') zle('Wybierz zdjęcie albo film.');
+    sp = trescSpec(s.cel, tekst, naglowek, link, zr ? zr.wideo : !!stare.video_id);
+    if (zr) await wgrajPlik(sp, zr);
+    else if (stare.image_hash) Object.assign(sp.video_data || sp.link_data, {image_hash: stare.image_hash, ...(stare.video_id && {video_id: stare.video_id})});
+    else zle('Meta nie podała pliku tej reklamy. Dodaj zdjęcie lub film jeszcze raz.');
+  }
+  if (!nazwa && !sp && !kier) zle('Nic się nie zmieniło.');
+  // Meta nie pozwala poprawić istniejącej treści: powstaje nowa i zastępuje starą. Podpinamy ją na końcu, gdy reszta się uda.
+  const kr = sp && (await g('POST', S.konto + '/adcreatives', {name: nazwa || s.nazwa, object_story_spec: sp})).id, zapisane = [];
+  try {
+    if (kier) { await g('POST', zid, {targeting: t}); zapisane.push('odbiorcy i miejsca'); }
+    if (kr) { await g('POST', rid, {creative: {creative_id: kr}}); zapisane.push('treść'); }
+    if (nazwa) await g('POST', s.id, {name: nazwa});
+  } catch (e) { zle(`${e.message} ${zapisane.length ? `Zapisane zostało tylko: ${zapisane.join(', ')}.` : 'Nic nie zostało zmienione.'}`); }
 }
 async function utworzWMeta(d) {
   const [kampania, zestaw, kreacja] = zbuduj(d); let kid;
-  if (d.zrodlo.typ === 'nowe') {
-    if (d.zrodlo.wideo) await klatka(d.zrodlo.id, d.zrodlo.sek); // dokładnie ta klatka, na której stoi suwak
-    const o = await g('POST', S.konto + '/adimages', {bytes: zdjecia[d.zrodlo.id] || zle('Nie mogę odczytać tego pliku. Dodaj go ponownie.')});
-    const sp = kreacja.object_story_spec;
-    (sp.video_data || sp.link_data).image_hash = Object.values(o.images)[0].hash;
-    if (sp.video_data) sp.video_data.video_id = await wgrajFilm(filmy[d.zrodlo.id] || zle('Nie mogę odczytać tego pliku. Dodaj go ponownie.'));
-  }
+  if (d.zrodlo.typ === 'nowe') await wgrajPlik(kreacja.object_story_spec, d.zrodlo);
   try {
     const kr = (await g('POST', S.konto + '/adcreatives', kreacja)).id;
     kid = (await g('POST', S.konto + '/campaigns', kampania)).id;
@@ -164,7 +223,7 @@ async function utworzWMeta(d) {
     throw e;
   }
 }
-const napis = t => { const b = $('#utworz'); if (b) b.textContent = t; };
+const napis = t => { const b = $('#okno[open] .btn') || $('#utworz'); if (b) b.textContent = t; };
 async function wgrajFilm(f) {
   let ekran; try { ekran = await navigator.wakeLock?.request('screen'); } catch { /* telefon nie pozwala: trudno */ } // wygaszony ekran przerywa wysyłanie
   try {
@@ -237,7 +296,9 @@ api = async (sciezka, d) => {
     stan, przelacz: () => przelacz(d), zmien: () => zmien(d), utworz: () => utworzWMeta(d), klatka: () => klatka(d.id, d.sek), obraz: () => p.has('film') ? film(d) : obraz(d),
     przeglad: () => przeglad(+p.get('dni')), finanse: finanseMeta, posty: () => postyMeta(p.get('skad')),
     zasieg: async () => { const o = (await g('GET', S.konto + '/reachestimate', {targeting_spec: kierowanie(d, ['facebook', 'instagram'])})).data; return {od: o.users_lower_bound, do: o.users_upper_bound}; },
-    zainteresowania: async () => (await g('GET', 'search', {type: 'adinterest', q: p.get('q'), locale: 'pl_PL', limit: 8})).data.map(x => ({id: x.id, name: x.name})),
+    zainteresowania: async () => (await g('GET', S.konto + '/targetingsearch', {q: p.get('q'), locale: 'pl_PL', limit: 30})).data.map(x => ({id: x.id, name: x.name, type: x.type})),
+    miasto: async () => (await g('GET', 'search', {type: 'adgeolocation', location_types: ['city'], country_code: 'PL', q: p.get('q'), locale: 'pl_PL', limit: 10})).data.filter(x => x.type === 'city').slice(0, 6).map(x => ({key: x.key, n: x.name, region: x.region || ''})),
+    edycja: async () => (await stanReklamy(p.get('id')))[0], edytuj: () => edytujWMeta(d),
     rezerwacje: () => { const r = pamiec.czytaj('rezerwacje', {}); r[d.id] = {liczba: Math.trunc(liczba(d.liczba, 0, 1000, 'Rezerwacje')), wartosc: liczba(d.wartosc, 0, 1e7, 'Wartość')}; pamiec.zapisz('rezerwacje', r); },
     ustawienia: () => { const pl = String(d.platnik || '').trim() || zle('Wpisz, kto płaci za reklamy.'); pamiec.zapisz('ustawienia', {limit_dzienny: liczba(d.limit_dzienny, 5, 5000, 'Limit dzienny'), platnik: pl.slice(0, 200)}); }
   }[s] || (() => zle('Nieznane polecenie')))() ?? {ok: true};

@@ -50,3 +50,4 @@ nav a{flex:none}
 .fin td,.fin thead th:not(:first-child){text-align:right}.fin thead th{border-top:0;color:var(--mgla)}
 @media (max-width:480px){.liczby dd{font-size:21px;white-space:nowrap}}
 #okladka{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;align-items:center}#okladka img{width:110px;height:150px;object-fit:cover;border-radius:6px;background:var(--pole)}
+.chipy button small{display:block;color:inherit!important;font-size:.8rem;opacity:.75;line-height:1.1}.zmiany{display:grid;gap:12px;max-height:46vh;overflow:auto}.zmiany dt{color:var(--mgla);font-size:.93rem}.zmiany dd{display:grid;gap:2px;overflow-wrap:anywhere;white-space:pre-line}.zmiany s{color:var(--mgla)}.zmiany b{font-weight:500}
