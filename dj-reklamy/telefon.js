@@ -148,6 +148,7 @@ function zbuduj(d) {
 async function utworzWMeta(d) {
   const [kampania, zestaw, kreacja] = zbuduj(d); let kid;
   if (d.zrodlo.typ === 'nowe') {
+    if (d.zrodlo.wideo) await klatka(d.zrodlo.id, d.zrodlo.sek); // dokładnie ta klatka, na której stoi suwak
     const o = await g('POST', S.konto + '/adimages', {bytes: zdjecia[d.zrodlo.id] || zle('Nie mogę odczytać tego pliku. Dodaj go ponownie.')});
     const sp = kreacja.object_story_spec;
     (sp.video_data || sp.link_data).image_hash = Object.values(o.images)[0].hash;
@@ -186,21 +187,33 @@ async function wgrajFilm(f) {
     zle('Meta długo przetwarza film. Spróbuj ponownie za kilka minut, nie zamykając aplikacji.');
   } finally { ekran?.release().catch(() => {}); }
 }
-async function film(plik) {
-  if (plik.size > 500 * 1024 ** 2) zle('Film jest za duży (limit 500 MB). Skróć go albo zmniejsz jakość.');
-  const url = URL.createObjectURL(plik), v = document.createElement('video'), c = document.createElement('canvas');
-  const czekaj = z => new Promise((ok, nie) => { const t = setTimeout(nie, 20000); v.addEventListener(z, () => { clearTimeout(t); ok(); }, {once: true}); v.addEventListener('error', () => { clearTimeout(t); nie(); }, {once: true}); });
+let otwarty = null, kolejka = Promise.resolve(); // jeden film naraz zostaje otwarty, żeby suwak szybko pokazywał klatki
+function zamknijFilm() { if (!otwarty) return; const {v, url} = otwarty; otwarty = null; v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
+async function klatkaFilmu(id, sek) {
+  const {plik} = filmy[id] || zle('Nie mogę odczytać tego filmu. Dodaj go ponownie.');
   try {
-    v.muted = v.playsInline = true; v.preload = 'auto';
-    const gotowe = czekaj('loadeddata'); v.src = url; v.play().catch(() => {}); // iPhone wczytuje klatki dopiero po starcie
-    await gotowe; v.pause();
-    const klatka = czekaj('seeked'); v.currentTime = Math.min(1, (v.duration || 0) / 2); await klatka;
+    if (otwarty?.id !== id) { zamknijFilm(); otwarty = {id, v: document.createElement('video'), url: URL.createObjectURL(plik)}; }
+    const {v, url} = otwarty, c = document.createElement('canvas');
+    const czekaj = z => new Promise((ok, nie) => { const t = setTimeout(nie, 20000); v.addEventListener(z, () => { clearTimeout(t); ok(); }, {once: true}); v.addEventListener('error', () => { clearTimeout(t); nie(); }, {once: true}); });
+    if (!v.src) {
+      v.muted = v.playsInline = true; v.preload = 'auto';
+      const gotowe = czekaj('loadeddata'); v.src = url; v.play().catch(() => {}); // iPhone wczytuje klatki dopiero po starcie
+      await gotowe; v.pause();
+    }
+    const dlugosc = Number.isFinite(v.duration) ? v.duration : 0; sek = Math.min(sek ?? (dlugosc > 1.1 ? 1 : 0), Math.max(0, dlugosc - .1));
+    const jest = czekaj('seeked'); v.currentTime = sek; await jest;
     if (!v.videoWidth) throw 0;
     const s = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight));
     c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-  } catch { zle('Nie umiem otworzyć tego filmu. Dodaj plik MP4 albo MOV.'); } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
-  const u = c.toDataURL('image/jpeg', .9), id = crypto.randomUUID().replace(/-/g, ''); zdjecia[id] = u.split(',')[1]; filmy[id] = {plik};
-  return {id, typ: 'nowe', obraz: u, wideo: true};
+    const obraz = c.toDataURL('image/jpeg', .9); zdjecia[id] = obraz.split(',')[1];
+    return {obraz, dlugosc, sek};
+  } catch { zamknijFilm(); zle('Nie umiem otworzyć tego filmu. Dodaj plik MP4 albo MOV.'); }
+}
+const klatka = (id, sek) => kolejka = kolejka.catch(() => {}).then(() => klatkaFilmu(id, sek)); // po kolei, bo wszystkie przewijają ten sam film
+async function film(plik) {
+  if (plik.size > 500 * 1024 ** 2) zle('Film jest za duży (limit 500 MB). Skróć go albo zmniejsz jakość.');
+  const id = crypto.randomUUID().replace(/-/g, ''); filmy[id] = {plik};
+  return {id, typ: 'nowe', wideo: true, ...await klatka(id)};
 }
 async function obraz(plik) {
   const url = URL.createObjectURL(plik), im = new Image();
@@ -221,7 +234,7 @@ const stan = () => ({...STALE, konto: POL.konto, konto_nazwa: POL.konto_nazwa, w
 api = async (sciezka, d) => {
   const [s, q] = sciezka.split('?'), p = new URLSearchParams(q);
   return await ({
-    stan, przelacz: () => przelacz(d), zmien: () => zmien(d), utworz: () => utworzWMeta(d), obraz: () => p.has('film') ? film(d) : obraz(d),
+    stan, przelacz: () => przelacz(d), zmien: () => zmien(d), utworz: () => utworzWMeta(d), klatka: () => klatka(d.id, d.sek), obraz: () => p.has('film') ? film(d) : obraz(d),
     przeglad: () => przeglad(+p.get('dni')), finanse: finanseMeta, posty: () => postyMeta(p.get('skad')),
     zasieg: async () => { const o = (await g('GET', S.konto + '/reachestimate', {targeting_spec: kierowanie(d, ['facebook', 'instagram'])})).data; return {od: o.users_lower_bound, do: o.users_upper_bound}; },
     zainteresowania: async () => (await g('GET', 'search', {type: 'adinterest', q: p.get('q'), locale: 'pl_PL', limit: 8})).data.map(x => ({id: x.id, name: x.name})),

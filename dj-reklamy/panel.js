@@ -146,7 +146,7 @@ function nowa() {
    <section class="karta"><h2>Co ma dać reklama?</h2><div class="cele">${Object.entries(CELE).map(([k, [a, b]]) => `<button type="button" class="wybor" data-cel="${k}" aria-pressed="${k === F.cel}"><b>${a}</b><span>${b}</span></button>`).join('')}</div>
     ${F.cel === 'strona' ? `<label class="p">Adres strony<input name="link" type="url" placeholder="https://" value="${esc(F.link)}"></label>` : ''}</section>
    <section class="karta"><h2>${gotowy() ? 'Który post promować?' : 'Zdjęcie lub film i tekst'}</h2>
-    ${gotowy() ? '' : '<div class="rzad"><label class="btn dr">Dodaj zdjęcie lub film<input type="file" id="foto" accept="image/*,video/*" class="ukryj"></label><button type="button" class="btn dr" id="zmoich">Wybierz z moich materiałów</button></div><div id="moje"></div>'}
+    ${gotowy() ? '' : '<div class="rzad"><label class="btn dr">Dodaj zdjęcie lub film<input type="file" id="foto" accept="image/*,video/*" class="ukryj"></label><button type="button" class="btn dr" id="zmoich">Wybierz z moich materiałów</button></div><div id="moje"></div><div id="okladka" hidden></div>'}
     ${gotowy() || F.cel === 'instagram' ? `<div class="chipy" role="group" aria-label="Skąd post">${gotowy() ? '<button type="button" data-skad="fb">Posty z Facebooka</button>' : ''}<button type="button" data-skad="ig">${gotowy() ? 'Posty z Instagrama' : 'albo wybierz post z Instagrama'}</button></div><div id="posty"></div>` : ''}
     <div id="teksty" style="display:grid;gap:16px"><label class="p">Tekst reklamy<textarea name="tekst">${esc(F.tekst)}</textarea></label><label class="p">Nagłówek pod zdjęciem lub filmem<input name="naglowek" maxlength="60" value="${esc(F.naglowek)}"></label></div></section>
    <section class="karta"><h2>Kto ma ją zobaczyć?</h2><div class="chipy" role="group" aria-label="Miasta">${MIASTA.map(m => `<button type="button" data-m="${m[0]}" aria-pressed="${F.miasta.includes(m[0])}">${m[0]}</button>`).join('')}</div>
@@ -187,11 +187,27 @@ async function posty(skad) {
     $$('[data-p]', m).forEach(b => b.onclick = () => { F.zrodlo = l[b.dataset.p]; $$('[data-p]', m).forEach(x => x.setAttribute('aria-pressed', x === b)); odswiez(); });
   } catch (e) { m.innerHTML = `<p class="blad">${esc(e.message)}</p>`; }
 }
+/* wybór klatki, od której zaczyna się film w reklamie */
+let zk;
+async function okladka() {
+  const m = $('#okladka'), z = F.zrodlo; if (!m) return;
+  if (!z?.wideo || !wlasny(z)) { m.hidden = true; m.dataset.id = ''; return; }
+  if (m.dataset.id === z.id) return;
+  m.dataset.id = z.id; m.hidden = true;
+  const czas = s => ile(s, 1) + ' s';
+  if (z.dlugosc === undefined) try { z.dlugosc = (await api('klatka', {typ: z.typ, id: z.id})).dlugosc; } catch (e) { m.dataset.id = ''; return info(e.message); }
+  if (!m.isConnected || F?.zrodlo !== z || !(z.dlugosc > .2)) return;
+  m.innerHTML = `<img src="${esc(z.obraz)}" alt="Wybrane zdjęcie początkowe"><label class="p"><span>Zdjęcie początkowe filmu: <output>${z.sek === undefined ? 'gotowa okładka' : czas(z.sek)}</output></span><input type="range" min="0" max="${(z.dlugosc - .1).toFixed(1)}" step="0.1" value="${z.sek ?? 0}"><small>Przesuń suwak, żeby wybrać kadr z filmu.</small></label>`;
+  m.hidden = false;
+  $('input', m).oninput = e => { e.stopPropagation(); const s = z.sek = +e.target.value; $('output', m).textContent = czas(s); clearTimeout(zk);
+    zk = setTimeout(async () => { try { const o = await api('klatka', {typ: z.typ, id: z.id, sek: s}); if (z.sek !== s || F?.zrodlo !== z) return; z.obraz = o.obraz; if (m.isConnected) $('img', m).src = o.obraz; odswiez(); } catch (x) { info(x.message); } }, 120); };
+}
 let zas, zasNr = 0;
 function odswiez(odbiorcy) {
   const z = F.zrodlo, zPostu = z && !wlasny(z), cta = {messenger: 'Wyślij wiadomość', instagram: 'Wyślij wiadomość', strona: 'Dowiedz się więcej'}[F.cel];
   $('#teksty').hidden = gotowy() || !!zPostu;
   $('#podglad').innerHTML = `<div class="kto"><img src="ikona.svg" alt=""><div><b>Piotr Beresiński DJ Akordeonista</b><small>Sponsorowane</small></div></div><div class="txt">${esc(zPostu ? z.tekst : gotowy() ? 'Wybierz post z listy.' : F.tekst)}</div>${z ? `<div${z.wideo ? ' class="kadr"' : ''}><img class="foto" src="${esc(z.obraz)}" alt="">${z.wideo ? '<span>▶ Film</span>' : ''}</div>` : '<div class="foto"></div>'}${cta ? `<div class="dol"><b>${esc(zPostu ? '' : F.naglowek)}</b><span>${cta}</span></div>` : ''}`;
+  okladka();
   $('#suma').textContent = kwota((F.budzet || 0) * (F.dni || 0));
   $('#blad').textContent = '';
   if (!odbiorcy) return;

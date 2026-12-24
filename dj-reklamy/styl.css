@@ -49,3 +49,4 @@ nav a{flex:none}
 .alarm{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center;background:#3b1712;border-radius:8px;padding:14px 18px}.alarm a{color:#fff;font-weight:600}
 .fin td,.fin thead th:not(:first-child){text-align:right}.fin thead th{border-top:0;color:var(--mgla)}
 @media (max-width:480px){.liczby dd{font-size:21px;white-space:nowrap}}
+#okladka{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;align-items:center}#okladka img{width:110px;height:150px;object-fit:cover;border-radius:6px;background:var(--pole)}
